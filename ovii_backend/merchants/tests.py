@@ -305,3 +305,29 @@ class WebhookSigningTests(TestCase):
         self.assertEqual(headers["X-Ovii-Signature"], f"sha256={expected}")
         self.assertEqual(json.loads(body)["id"], self.tx.id)
         self.assertEqual(headers["X-Ovii-Event"], "payment.completed")
+
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class MerchantOnboardingTests(TestCase):
+    def test_requires_authentication(self):
+        res = APIClient().post("/api/merchants/onboarding/", {"business_name": "Shop"}, format="json")
+        self.assertIn(res.status_code, (401, 403))
+
+    def test_onboard_then_duplicate_rejected(self):
+        user = _make_user("+263771000077")
+        client = APIClient()
+        client.force_authenticate(user)
+        first = client.post("/api/merchants/onboarding/", {"business_name": "Shop"}, format="json")
+        self.assertEqual(first.status_code, 201, first.content)
+        user.refresh_from_db()
+        self.assertEqual(user.role, OviiUser.Role.MERCHANT)
+        self.assertFalse(user.merchant_profile.is_approved)
+        second = client.post("/api/merchants/onboarding/", {"business_name": "Shop 2"}, format="json")
+        self.assertEqual(second.status_code, 400)
+
+    def test_unapproved_merchant_cannot_read_profile(self):
+        user = _make_user("+263771000078", role=OviiUser.Role.MERCHANT)
+        Merchant.objects.create(user=user, business_name="Shop", is_approved=False)
+        client = APIClient()
+        client.force_authenticate(user)
+        self.assertEqual(client.get("/api/merchants/profile/").status_code, 403)

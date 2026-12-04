@@ -8,6 +8,8 @@ from django.db import IntegrityError, transaction as db_transaction
 from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.views import APIView
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from .permissions import IsApprovedMerchant, IsApprovedMerchantAPI
 from .serializers import (
@@ -25,6 +27,7 @@ class MerchantOnboardingView(generics.CreateAPIView):
     """
 
     serializer_class = MerchantOnboardingSerializer
+    permission_classes = [IsAuthenticated]
 
     def perform_create(self, serializer):
         """
@@ -33,6 +36,10 @@ class MerchantOnboardingView(generics.CreateAPIView):
         from users.models import OviiUser
 
         user = self.request.user
+        if hasattr(user, "merchant_profile"):
+            raise ValidationError({"detail": "You already have a merchant application."})
+        if hasattr(user, "agent_profile"):
+            raise ValidationError({"detail": "Agent accounts cannot also register as merchants."})
         user.role = OviiUser.Role.MERCHANT
         user.save()
         serializer.save(user=user)

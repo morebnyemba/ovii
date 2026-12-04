@@ -33,5 +33,7 @@ class CSRFTokenView(APIView):
     The act of making a GET request to this view will set the csrftoken cookie.
     """
 
+    permission_classes = [AllowAny]
+
     def get(self, request, *args, **kwargs):
         return Response({"detail": "CSRF cookie set"})
