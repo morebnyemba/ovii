@@ -1,135 +1,107 @@
-"use client";
+'use client';
 
-import React, { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { useUserStore } from "@/lib/store/useUserStore";
-import api from "@/lib/api";
-import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
+import { useState } from 'react';
+import { Building2, Globe, Link2, Webhook } from 'lucide-react';
+import toast from 'react-hot-toast';
+import api from '@/lib/api';
+import { getErrorMessage } from '@/lib/errors';
+import type { MerchantProfile } from '@/lib/store/useUserStore';
+import { MerchantGate } from '@/components/merchants/MerchantGate';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
-const settingsSchema = z.object({
-  business_name: z.string().min(2, "Business name must be at least 2 characters"),
-  business_registration_number: z.string().optional(),
-  website: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
-  webhook_url: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
-  return_url: z.string().url("Please enter a valid URL").optional().or(z.literal("")),
-});
+function isHttpsUrl(v: string) {
+  if (!v) return true;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
-type SettingsFormValues = z.infer<typeof settingsSchema>;
+function SettingsForm({ profile, onSaved }: { profile: MerchantProfile; onSaved: () => void }) {
+  const [webhook, setWebhook] = useState(profile.webhook_url ?? '');
+  const [returnUrl, setReturnUrl] = useState(profile.return_url ?? '');
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<{ webhook?: string; returnUrl?: string }>({});
+  const dirty = webhook !== (profile.webhook_url ?? '') || returnUrl !== (profile.return_url ?? '');
 
-const MerchantSettingsPage = () => {
-  const router = useRouter();
-  const { user, fetchUser } = useUserStore();
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-    reset,
-  } = useForm<SettingsFormValues>({
-    resolver: zodResolver(settingsSchema),
-  });
-
-  useEffect(() => {
-    if (user && user.role !== "MERCHANT") {
-      router.push("/dashboard"); // Redirect if not a merchant
-    }
-    if (user?.merchant_profile) {
-      reset({
-        business_name: user.merchant_profile.business_name,
-        business_registration_number: user.merchant_profile.business_registration_number || "",
-        website: user.merchant_profile.website || "",
-        webhook_url: user.merchant_profile.webhook_url || "",
-        return_url: user.merchant_profile.return_url || "",
-      });
-    }
-  }, [user, reset, router]);
-
-  const onSubmit = async (data: SettingsFormValues) => {
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errs: typeof errors = {};
+    if (!isHttpsUrl(webhook.trim())) errs.webhook = 'Use a full https:// URL.';
+    if (!isHttpsUrl(returnUrl.trim())) errs.returnUrl = 'Use a full https:// URL.';
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    setSaving(true);
     try {
-      await api.patch("/merchants/profile/", data);
-      fetchUser(); // Refresh user data to update the store
-      toast.success("Profile updated successfully!");
-    } catch (error: any) {
-      const errorMessage = error.response?.data?.detail || "Failed to update profile. Please try again.";
-      toast.error(errorMessage);
+      await api.patch('/merchants/profile/', { webhook_url: webhook.trim(), return_url: returnUrl.trim() });
+      toast.success('Settings saved');
+      onSaved();
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not save settings.'));
+    } finally {
+      setSaving(false);
     }
   };
 
-  if (!user || user.role !== "MERCHANT") {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <p>Loading settings or redirecting...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="container mx-auto py-10">
-      <h1 className="text-3xl font-bold mb-6">Merchant Settings</h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 max-w-lg">
-        <div>
-          <Label htmlFor="business_name">Business Name</Label>
-          <Input
-            id="business_name"
-            {...register("business_name")}
-            className="mt-1"
-          />
-          {errors.business_name && (
-            <p className="text-red-500 text-sm mt-1">{errors.business_name.message}</p>
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader title="Settings" description="Where Ovii sends payment notifications and customers." />
+
+      <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
+        <h2 className="font-semibold text-ovii-indigo">Business</h2>
+        <p className="mt-0.5 text-xs text-muted-foreground">Verified during approval. Contact support to change these.</p>
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2">
+          {[
+            { icon: Building2, label: 'Business name', value: profile.business_name },
+            { icon: Building2, label: 'Registration number', value: profile.business_registration_number || 'Not provided' },
+            { icon: Globe, label: 'Website', value: profile.website || 'Not provided' },
+          ].map((f) => (
+            <div key={f.label} className="flex gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-ovii-indigo"><f.icon className="size-4" /></span>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{f.label}</dt>
+                <dd className="truncate font-medium">{f.value}</dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <form onSubmit={save} noValidate className="space-y-5 rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
+        <h2 className="font-semibold text-ovii-indigo">Integration</h2>
+        <div className="space-y-2">
+          <Label htmlFor="webhook">Webhook URL</Label>
+          <div className="relative">
+            <Webhook className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="webhook" value={webhook} onChange={(e) => setWebhook(e.target.value)} placeholder="https://yourshop.com/ovii/webhook" className="pl-10 font-mono text-sm" aria-invalid={!!errors.webhook || undefined} />
+          </div>
+          {errors.webhook ? (
+            <p className="text-xs font-medium text-destructive">{errors.webhook}</p>
+          ) : (
+            <p className="text-xs text-muted-foreground">We POST a signed <code className="rounded bg-secondary px-1">payment.completed</code> event here for every payment.</p>
           )}
         </div>
-        <div>
-          <Label htmlFor="business_registration_number">Business Registration Number</Label>
-          <Input
-            id="business_registration_number"
-            {...register("business_registration_number")}
-            className="mt-1"
-          />
+        <div className="space-y-2">
+          <Label htmlFor="return">Return URL</Label>
+          <div className="relative">
+            <Link2 className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="return" value={returnUrl} onChange={(e) => setReturnUrl(e.target.value)} placeholder="https://yourshop.com/checkout/complete" className="pl-10 font-mono text-sm" aria-invalid={!!errors.returnUrl || undefined} />
+          </div>
+          {errors.returnUrl && <p className="text-xs font-medium text-destructive">{errors.returnUrl}</p>}
         </div>
-        <div>
-          <Label htmlFor="website">Website</Label>
-          <Input
-            id="website"
-            {...register("website")}
-            className="mt-1"
-          />
-          {errors.website && (
-            <p className="text-red-500 text-sm mt-1">{errors.website.message}</p>
-          )}
+        <div className="flex justify-end">
+          <Button type="submit" variant="gold" disabled={!dirty} loading={saving}>Save changes</Button>
         </div>
-        <div>
-          <Label htmlFor="webhook_url">Webhook URL</Label>
-          <Input
-            id="webhook_url"
-            {...register("webhook_url")}
-            className="mt-1"
-          />
-          {errors.webhook_url && (
-            <p className="text-red-500 text-sm mt-1">{errors.webhook_url.message}</p>
-          )}
-        </div>
-        <div>
-          <Label htmlFor="return_url">Return URL</Label>
-          <Input
-            id="return_url"
-            {...register("return_url")}
-            className="mt-1"
-          />
-          {errors.return_url && (
-            <p className="text-red-500 text-sm mt-1">{errors.return_url.message}</p>
-          )}
-        </div>
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Saving..." : "Save Changes"}
-        </Button>
       </form>
     </div>
   );
-};
+}
 
-export default MerchantSettingsPage;
+export default function MerchantSettingsPage() {
+  return <MerchantGate>{(profile, refresh) => <SettingsForm key={`${profile.webhook_url}|${profile.return_url}`} profile={profile} onSaved={refresh} />}</MerchantGate>;
+}

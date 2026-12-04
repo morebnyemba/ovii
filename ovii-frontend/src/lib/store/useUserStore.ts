@@ -215,10 +215,13 @@ export const useUserStore = create<UserState>()(
           const response = await api.post('/token/refresh/', {
             refresh: currentRefreshToken,
           });
-          const { access, refresh } = response.data;
-          set({ accessToken: access, refreshToken: refresh });
+          const { access, refresh } = response.data as { access: string; refresh?: string };
+          // The refresh response only includes a new refresh token when the
+          // backend rotates them; otherwise keep using the current one.
+          const nextRefresh = refresh ?? currentRefreshToken;
+          set({ accessToken: access, refreshToken: nextRefresh });
           Cookies.set('access_token', access, { expires: 1, secure: process.env.NODE_ENV === 'production' });
-          Cookies.set('refresh_token', refresh, { expires: 7, secure: process.env.NODE_ENV === 'production' });
+          Cookies.set('refresh_token', nextRefresh, { expires: 7, secure: process.env.NODE_ENV === 'production' });
         } catch (error) {
           console.error('Failed to refresh token:', error);
           get().logout();

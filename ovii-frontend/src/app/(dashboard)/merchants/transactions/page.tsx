@@ -1,117 +1,64 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from "react";
-import { useUserStore } from "@/lib/store/useUserStore";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import toast from "react-hot-toast";
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight, RefreshCw, Sparkles } from 'lucide-react';
+import { useUserStore, type Transaction } from '@/lib/store/useUserStore';
+import { MerchantGate } from '@/components/merchants/MerchantGate';
+import { useMerchantTransactions } from '@/hooks/useMerchantTransactions';
+import { TransactionRow } from '@/components/transactions/TransactionRow';
+import { ReceiptModal } from '@/components/transactions/ReceiptModal';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { cn } from '@/lib/utils';
 
-const MerchantTransactionsPage = () => {
-  const {
-    user,
-    transactions,
-    fetchTransactions,
-    currentPage,
-    totalPages,
-    loading,
-    error,
-    wallet,
-  } = useUserStore();
-  const router = useRouter();
-  const [page, setPage] = useState(1);
-
-  useEffect(() => {
-    if (user && user.role !== "MERCHANT") {
-      router.push("/dashboard"); // Redirect if not a merchant
-    }
-    fetchTransactions(page);
-  }, [user, page, fetchTransactions, router]);
-
-  useEffect(() => {
-    if (error.transactions) {
-      toast.error(error.transactions);
-    }
-  }, [error.transactions]);
-
-  if (!user || user.role !== "MERCHANT") {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <p>Loading transactions or redirecting...</p>
-      </div>
-    );
-  }
+export default function MerchantTransactionsPage() {
+  const { user, wallet } = useUserStore();
+  const currency = wallet?.currency ?? 'USD';
+  const [pageNo, setPageNo] = useState(1);
+  const [selected, setSelected] = useState<Transaction | null>(null);
+  const { page, isLoading, refresh } = useMerchantTransactions(pageNo, user?.role === 'MERCHANT');
+  const totalPages = page?.total_pages ?? 1;
 
   return (
-    <div className="container mx-auto py-10">
-      <h1 className="text-3xl font-bold mb-6">Merchant Transaction History</h1>
-
-      {loading.transactions ? (
-        <p>Loading transactions...</p>
-      ) : transactions.length > 0 ? (
-        <div className="space-y-4">
-          {transactions.map((tx) => (
-            <Card key={tx.id}>
-              <CardContent className="p-4 flex justify-between items-center">
-                <div>
-                  <p className="text-lg font-semibold">{tx.description}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(tx.timestamp).toLocaleString()}
-                  </p>
-                </div>
-                <p
-                  className={`text-lg font-bold ${
-                    tx.amount.startsWith("-") ? "text-red-500" : "text-green-500"
-                  }`}
-                >
-                  {tx.amount} {wallet?.currency || "ZWL"}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                  isActive={currentPage > 1}
-                />
-              </PaginationItem>
-              {[...Array(totalPages)].map((_, i) => (
-                <PaginationItem key={i}>
-                  <PaginationLink
-                    href="#"
-                    onClick={() => setPage(i + 1)}
-                    isActive={currentPage === i + 1}
-                  >
-                    {i + 1}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-                  isActive={currentPage < totalPages}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
+    <MerchantGate>
+      {() => (
+        <div className="mx-auto max-w-3xl space-y-6">
+          <PageHeader
+            title="Payments"
+            description={page ? `${page.count} transaction${page.count === 1 ? '' : 's'}` : 'All money in and out of your business.'}
+            actions={
+              <Button variant="outline" size="sm" onClick={() => refresh()}>
+                <RefreshCw className={cn(isLoading && 'animate-spin')} /> Refresh
+              </Button>
+            }
+          />
+          <div className="rounded-3xl border border-border/70 bg-card p-3 shadow-card sm:p-4">
+            {isLoading && !page ? (
+              <div className="space-y-3 p-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-14 rounded-2xl" />)}</div>
+            ) : (page?.results ?? []).length === 0 ? (
+              <EmptyState icon={Sparkles} title="No payments yet" description="Payments from customers will appear here in real time." />
+            ) : (
+              <ul className={cn('divide-y divide-border/50 transition-opacity', isLoading && 'opacity-60')}>
+                {page!.results.map((tx) => (
+                  <li key={tx.id}>
+                    <TransactionRow tx={tx} myPhone={user?.phone_number} currency={currency} onSelect={setSelected} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {totalPages > 1 && (
+            <nav className="flex items-center justify-between" aria-label="Pagination">
+              <Button variant="outline" onClick={() => setPageNo((p) => p - 1)} disabled={pageNo <= 1}><ChevronLeft /> Newer</Button>
+              <span className="text-sm tabular-nums text-muted-foreground">Page {pageNo} of {totalPages}</span>
+              <Button variant="outline" onClick={() => setPageNo((p) => p + 1)} disabled={pageNo >= totalPages}>Older <ChevronRight /></Button>
+            </nav>
+          )}
+          <ReceiptModal tx={selected} myPhone={user?.phone_number} currency={currency} onClose={() => setSelected(null)} />
         </div>
-      ) : (
-        <p>No transactions found.</p>
       )}
-    </div>
+    </MerchantGate>
   );
-};
-
-export default MerchantTransactionsPage;
+}

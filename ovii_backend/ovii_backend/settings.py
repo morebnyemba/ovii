@@ -318,6 +318,20 @@ REST_FRAMEWORK = {
 }
 
 # ------------------------------------------------------------------
+# 12.0 JWT LIFETIMES (see AGENTS.md: 15 min access, 7 day refresh)
+# ------------------------------------------------------------------
+from datetime import timedelta  # noqa: E402
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=int(os.getenv("JWT_ACCESS_TOKEN_MINUTES", "15"))
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=int(os.getenv("JWT_REFRESH_TOKEN_DAYS", "7"))
+    ),
+}
+
+# ------------------------------------------------------------------
 # 12.1 DRF-SPECTACULAR (OpenAPI/Swagger Documentation)
 # ------------------------------------------------------------------
 SPECTACULAR_SETTINGS = {
