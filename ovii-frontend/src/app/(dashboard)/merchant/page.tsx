@@ -138,7 +138,7 @@ export default function MerchantDashboardPage() {
           <div>
             <label htmlFor="webhookUrl" className="block text-sm font-medium mb-1" style={{ color: COLORS.indigo }}>Webhook URL</label>
             <input id="webhookUrl" type="url" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://your-site.com/api/payments" className="w-full rounded-lg border-2 py-3 px-4" style={{ borderColor: COLORS.mint }} />
-            <p className="text-xs text-gray-500 mt-1">We'll send a POST request here with payment status updates.</p>
+            <p className="text-xs text-gray-500 mt-1">We&apos;ll send a POST request here with payment status updates.</p>
           </div>
           <div>
             <label htmlFor="returnUrl" className="block text-sm font-medium mb-1" style={{ color: COLORS.indigo }}>Return URL</label>

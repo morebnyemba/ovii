@@ -270,7 +270,7 @@ export default function BecomeAgentPage() {
   };
 
   const validateStep = () => {
-    let newErrors: any = {};
+    const newErrors: any = {};
     let isValid = true;
 
     switch (currentStep) {

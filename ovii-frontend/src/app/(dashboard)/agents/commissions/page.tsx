@@ -24,13 +24,6 @@ const CommissionsPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (user && user.role !== "AGENT") {
-      router.push("/dashboard"); // Redirect if not an agent
-    }
-    fetchCommissions(currentPage);
-  }, [user, currentPage, router]);
-
   const fetchCommissions = async (page: number) => {
     setLoading(true);
     setError(null);
@@ -46,6 +39,14 @@ const CommissionsPage = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (user && user.role !== "AGENT") {
+      router.push("/dashboard"); // Redirect if not an agent
+    }
+    fetchCommissions(currentPage);
+  }, [user, currentPage, router]);
+
 
   if (!user || user.role !== "AGENT") {
     return (

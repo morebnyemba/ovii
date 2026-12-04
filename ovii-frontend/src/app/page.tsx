@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { seededRandom } from '@/lib/random';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -307,19 +308,19 @@ export default function LandingPage() {
               key={i}
               className="absolute rounded-full"
               style={{
-                width: Math.random() * 100 + 50,
-                height: Math.random() * 100 + 50,
-                left: `${Math.random() * 100}%`,
-                top: `${Math.random() * 100}%`,
+                width: seededRandom(i, 1) * 100 + 50,
+                height: seededRandom(i, 2) * 100 + 50,
+                left: `${seededRandom(i, 3) * 100}%`,
+                top: `${seededRandom(i, 4) * 100}%`,
                 backgroundColor: 'rgba(255, 255, 255, 0.1)',
               }}
               animate={{
                 y: [0, -30, 0],
-                x: [0, Math.random() * 20 - 10, 0],
+                x: [0, seededRandom(i, 5) * 20 - 10, 0],
                 opacity: [0, 0.3, 0],
               }}
               transition={{
-                duration: Math.random() * 10 + 10,
+                duration: seededRandom(i, 6) * 10 + 10,
                 repeat: Infinity,
                 ease: "easeInOut",
               }}
@@ -788,7 +789,7 @@ export default function LandingPage() {
                   className="text-xl italic mb-6"
                   style={{ color: COLORS.indigo }}
                 >
-                  "{testimonials[activeTestimonial].content}"
+                  “{testimonials[activeTestimonial].content}”
                 </p>
                 <div>
                   <div 
@@ -954,7 +955,7 @@ export default function LandingPage() {
             className="bg-gradient-to-r from-blue-600 to-cyan-600 rounded-3xl p-12 text-white shadow-2xl"
           >
             <h2 className="text-4xl md:text-5xl font-bold mb-6">
-              Ovii is more than a wallet. It's a movement.
+              Ovii is more than a wallet. It’s a movement.
             </h2>
             <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
               Join thousands building their own lane.
@@ -999,8 +1000,8 @@ export default function LandingPage() {
               </div>
             </div>
             <blockquote className="text-xl md:text-2xl italic mb-6" style={{ color: COLORS.white }}>
-              "I didn't build Ovii to impress the world. I built it because the system wasn't built for us. 
-              Ovii is our way out — a tool, a gateway, a rebellion in code. Because power belongs in your hands."
+              “I didn’t build Ovii to impress the world. I built it because the system wasn’t built for us. 
+              Ovii is our way out — a tool, a gateway, a rebellion in code. Because power belongs in your hands.”
             </blockquote>
             <p 
               className="text-lg font-semibold"

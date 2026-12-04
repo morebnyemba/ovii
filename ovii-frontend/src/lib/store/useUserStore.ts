@@ -125,7 +125,7 @@ interface UserState {
   fetchWallet: () => Promise<void>;
   fetchUser: () => Promise<void>;
   fetchTransactions: (page?: number) => Promise<void>;
-  sendMoney: (recipient: string, amount: number, pin: string, note?: string) => Promise<boolean>;
+  sendMoney: (recipient: string, amount: string | number, pin: string, note?: string) => Promise<boolean>;
   tokenRefresh: () => Promise<void>;
   setHasHydrated: (state: boolean) => void;
   updateUser: (userData: Partial<User>) => Promise<void>;
@@ -295,7 +295,7 @@ export const useUserStore = create<UserState>()(
         }
       },
 
-      sendMoney: async (recipient: string, amount: number, pin: string, note?: string) => {
+      sendMoney: async (recipient: string, amount: string | number, pin: string, note?: string) => {
         set((state) => ({
           loading: { ...state.loading, sendMoney: true },
           error: { ...state.error, sendMoney: null },
@@ -304,7 +304,8 @@ export const useUserStore = create<UserState>()(
           // Correct endpoint is /wallets/transfer/ and it requires a PIN
           const response = await api.post('/wallets/transfer/', {
             destination_phone_number: recipient, // This is the field the serializer expects for input
-            amount,
+            // Send as a string so the backend's DecimalField never sees a float.
+            amount: typeof amount === 'number' ? amount.toFixed(2) : amount,
             pin,
             description: note,
           });

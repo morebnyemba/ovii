@@ -1,5 +1,7 @@
 'use client';
 
+import { seededRandom } from '@/lib/random';
+
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -365,7 +367,7 @@ function RegisterPageContent() {
           </div>
         </div>
         <p className="text-sm" style={{ color: COLORS.indigo, opacity: 0.7 }}>
-          We'll send a 6-digit verification code to this number
+          We’ll send a 6-digit verification code to this number
         </p>
       </motion.div>
 
@@ -702,7 +704,7 @@ function RegisterPageContent() {
             }}
             animate={{
               y: [0, -30, 0],
-              x: [0, Math.random() * 20 - 10, 0],
+              x: [0, seededRandom(particle.id, 7) * 20 - 10, 0],
               opacity: [0, 0.8, 0],
             }}
             transition={{

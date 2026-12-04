@@ -60,3 +60,15 @@ api.interceptors.response.use(
 );
 
 export default api;
+/**
+ * DRF list endpoints are paginated globally (`{ count, results: [...] }`), but
+ * some views may return a bare array. Accept either shape so the UI never
+ * crashes calling .map/.find/.filter on a pagination envelope.
+ */
+export function unwrapList<T>(data: unknown): T[] {
+  if (Array.isArray(data)) return data as T[];
+  if (data && typeof data === 'object' && Array.isArray((data as { results?: unknown }).results)) {
+    return (data as { results: T[] }).results;
+  }
+  return [];
+}

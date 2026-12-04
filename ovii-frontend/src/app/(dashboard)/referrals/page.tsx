@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 import { FiUsers, FiGift, FiCopy, FiCheck, FiShare2, FiDollarSign, FiClock, FiCheckCircle } from 'react-icons/fi';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import api from '@/lib/api';
+import api, { unwrapList } from '@/lib/api';
 import toast from 'react-hot-toast';
 
 const COLORS = {
@@ -136,7 +136,7 @@ export default function ReferralsPage() {
         api.get('/users/me/referrals/'),
       ]);
       setStats(statsResponse.data);
-      setReferrals(referralsResponse.data);
+      setReferrals(unwrapList<Referral>(referralsResponse.data));
     } catch (error) {
       console.error('Failed to fetch referral data:', error);
       toast.error('Failed to load referral data');

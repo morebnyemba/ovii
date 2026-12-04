@@ -20,7 +20,7 @@ import {
 } from 'react-icons/fi';
 import Skeleton from 'react-loading-skeleton';
 import 'react-loading-skeleton/dist/skeleton.css';
-import api from '@/lib/api';
+import api, { unwrapList } from '@/lib/api';
 import toast from 'react-hot-toast';
 
 const COLORS = {
@@ -159,7 +159,7 @@ export default function KYCPage() {
   const fetchDocuments = useCallback(async () => {
     try {
       const response = await api.get('/users/kyc-documents/');
-      setDocuments(response.data);
+      setDocuments(unwrapList<KYCDocument>(response.data));
     } catch (error) {
       console.error('Failed to fetch documents:', error);
     } finally {
