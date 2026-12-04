@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-const apiOrigin = (process.env.NEXT_PUBLIC_API_URL || "https://api.ovii.it.com").replace(/\/api\/?$/, "");
-const wsOrigin = process.env.NEXT_PUBLIC_WEBSOCKET_URL || "wss://api.ovii.it.com";
+const apiOrigin = (process.env.NEXT_PUBLIC_API_URL || "https://api.oviira.com").replace(/\/api\/?$/, "");
+const wsOrigin = process.env.NEXT_PUBLIC_WEBSOCKET_URL || "wss://api.oviira.com";
 
 const csp = [
   "default-src 'self'",
