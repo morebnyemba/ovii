@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowDownLeft, ArrowUpRight, Ban, CheckCheck, RotateCcw } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Ban, CheckCheck, Percent, RotateCcw } from 'lucide-react';
 import type { Transaction } from '@/lib/store/useUserStore';
 import { Badge } from '@/components/ui/badge';
 import { formatMoney } from '@/lib/format';
@@ -20,6 +20,8 @@ export function TransactionRow({ tx, myPhone, currency, onSelect, showDate = tru
   const when = new Date(tx.timestamp);
   const Icon = tx.is_compensation
     ? RotateCcw
+    : tx.transaction_type === 'Commission'
+      ? Percent
     : d.status === 'settled'
       ? CheckCheck
       : d.status === 'declined'

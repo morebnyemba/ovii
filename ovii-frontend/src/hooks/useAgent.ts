@@ -11,6 +11,8 @@ export interface AgentProfileData {
   location: string;
   tier: string | null;
   commission_rate: string | number | null;
+  commission_today?: string;
+  commission_total?: string;
   is_approved: boolean;
   created_at: string;
 }

@@ -45,8 +45,13 @@ export function describeTransaction(tx: Transaction, myPhone?: string): TxDescri
     };
   }
 
-  // Agent cash-in / cash-out are currently recorded as transfers; recognise them
-  // by the description the backend writes so they read naturally.
+  // Commissions are earned by the wallet owner (their wallet is the primary one).
+  if (type === 'Commission') {
+    return { title: 'Commission earned', counterparty: null, direction: 'in', status, movedMoney: status === 'completed' };
+  }
+
+  // Cash-ins / cash-outs made before DEPOSIT/WITHDRAWAL types existed were
+  // recorded as transfers; recognise them by the description the backend wrote.
   if (type === 'Transfer' && description.startsWith('Agent cash-in for')) {
     return {
       title: outgoing ? `Cash in for ${tx.receiver ?? 'customer'}` : `Cash in via agent`,
@@ -68,9 +73,8 @@ export function describeTransaction(tx: Transaction, myPhone?: string): TxDescri
   const titles: Record<string, [string, string]> = {
     Transfer: [`Sent to ${counterparty ?? 'Unknown'}`, `Received from ${counterparty ?? 'Unknown'}`],
     Payment: [`Paid ${counterparty ?? 'merchant'}`, `Payment from ${counterparty ?? 'customer'}`],
-    Withdrawal: [`Cash out via ${counterparty ?? 'agent'}`, `Cash out by ${counterparty ?? 'customer'}`],
-    Deposit: [`Cash in for ${counterparty ?? 'customer'}`, `Cash in via ${counterparty ?? 'agent'}`],
-    Commission: ['Commission', 'Commission earned'],
+    Withdrawal: [`Cash out at agent ${counterparty ?? ''}`.trim(), `Cash out by ${counterparty ?? 'customer'}`],
+    Deposit: [`Cash in for ${counterparty ?? 'customer'}`, `Cash in via agent ${counterparty ?? ''}`.trim()],
   };
   const [outTitle, inTitle] = titles[type] ?? [`${type} sent`, `${type} received`];
 

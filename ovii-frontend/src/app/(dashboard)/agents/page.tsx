@@ -29,8 +29,11 @@ export default function AgentHubPage() {
       (t) => t.status === 'COMPLETED' && new Date(t.timestamp).toDateString() === new Date().toDateString()
     );
     const sum = (l: Transaction[]) => l.reduce((a, t) => a.plus(new Decimal(t.amount || 0)), new Decimal(0));
-    const cashIn = rows.filter((t) => t.sender === myPhone);
-    const cashOut = rows.filter((t) => t.receiver === myPhone);
+    // Legacy cash-ins/outs (before DEPOSIT/WITHDRAWAL types) were transfers with a known description.
+    const isCashIn = (t: Transaction) => t.sender === myPhone && (t.transaction_type === 'Deposit' || t.description?.startsWith('Agent cash-in for'));
+    const isCashOut = (t: Transaction) => t.receiver === myPhone && (t.transaction_type === 'Withdrawal' || t.description?.startsWith('Customer cash-out to agent'));
+    const cashIn = rows.filter(isCashIn);
+    const cashOut = rows.filter(isCashOut);
     return { cashIn: sum(cashIn), cashInCount: cashIn.length, cashOut: sum(cashOut), cashOutCount: cashOut.length };
   }, [page, myPhone]);
 
@@ -81,7 +84,7 @@ export default function AgentHubPage() {
               { icon: ArrowDownToLine, label: 'Cash in today', value: formatMoney(today.cashIn.toFixed(2), currency), sub: `${today.cashInCount} deposits` },
               { icon: Banknote, label: 'Cash out today', value: formatMoney(today.cashOut.toFixed(2), currency), sub: `${today.cashOutCount} withdrawals` },
               { icon: Percent, label: 'Commission rate', value: agent.commission_rate != null ? `${agent.commission_rate}%` : '—', sub: agent.tier ?? 'No tier' },
-              { icon: TrendingUp, label: 'Operations', value: String(page?.count ?? 0), sub: 'All time' },
+              { icon: TrendingUp, label: 'Earned today', value: formatMoney(agent.commission_today ?? '0', currency), sub: `${formatMoney(agent.commission_total ?? '0', currency)} all time` },
             ].map((s) => (
               <div key={s.label} className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
                 <s.icon className="size-5 text-ovii-mint-dark" />

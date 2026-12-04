@@ -38,8 +38,7 @@ export default function CashoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
 
-  // The backend currently records customer cash-outs as transfers, so quote that tariff.
-  const { charge, loading: chargeLoading } = useTransactionCharge('TRANSFER', AMOUNT_RE.test(amount) ? amount : '');
+  const { charge, loading: chargeLoading } = useTransactionCharge('WITHDRAWAL', AMOUNT_RE.test(amount) ? amount : '');
 
   useEffect(() => {
     if (isAuthenticated) fetchWallet();

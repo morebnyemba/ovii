@@ -29,13 +29,14 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
   const [errors, setErrors] = useState<{ phone?: string; amount?: string }>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [earned, setEarned] = useState<string | null>(null);
+  const [reference, setReference] = useState<string | null>(null);
 
   useEffect(() => {
     if (isAuthenticated) fetchWallet();
   }, [isAuthenticated, fetchWallet]);
 
-  // Cash-ins are currently recorded as transfers from the agent, so quote that tariff.
-  const { charge, loading: chargeLoading } = useTransactionCharge('TRANSFER', AMOUNT_RE.test(amount) ? amount : '', { destination: phone });
+  const { charge, loading: chargeLoading } = useTransactionCharge('DEPOSIT', AMOUNT_RE.test(amount) ? amount : '');
   const amountDec = useMemo(() => (AMOUNT_RE.test(amount) ? new Decimal(amount) : new Decimal(0)), [amount]);
   const total = amountDec.plus(charge ?? 0);
   const insufficient = wallet ? total.greaterThan(new Decimal(wallet.balance || 0)) : false;
@@ -59,7 +60,9 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
     setBusy(true);
     setSubmitError(null);
     try {
-      await api.post('/agents/cash-in/', { customer_phone_number: normalized, amount: amountDec.toFixed(2), pin: pinValue });
+      const { data } = await api.post('/agents/cash-in/', { customer_phone_number: normalized, amount: amountDec.toFixed(2), pin: pinValue });
+      setEarned(data?.commission_amount ?? null);
+      setReference(data?.transaction?.transaction_reference ?? null);
       setStep('done');
       fetchWallet();
     } catch (err) {
@@ -124,6 +127,12 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
                 <CheckCircle2 className="mx-auto mb-3 size-14 text-success" />
                 <h2 className="text-2xl font-bold text-ovii-indigo">Deposit complete</h2>
                 <p className="mt-2 text-muted-foreground">{formatMoney(amountDec.toFixed(2), currency)} sent to <span className="tabular-nums">{normalized}</span>. They’ve been notified.</p>
+                {reference && <p className="mt-1 text-xs text-muted-foreground">Reference {reference}</p>}
+                {earned && new Decimal(earned).greaterThan(0) && (
+                  <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="mx-auto mt-4 flex w-fit items-center gap-1.5 rounded-full bg-success/12 px-3 py-1.5 text-sm font-semibold text-success">
+                    +{formatMoney(earned, currency)} commission earned
+                  </motion.p>
+                )}
                 <Button variant="gold" size="lg" className="mt-6" onClick={() => { setStep('details'); setPhone(''); setAmount(''); }}>New cash-in</Button>
               </motion.div>
             )}
