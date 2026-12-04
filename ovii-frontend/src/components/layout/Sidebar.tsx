@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { User } from '@/lib/store/useUserStore';
 import { getNavGroups, isActivePath } from './nav-config';
 import { Logo } from './Logo';
+import { usePaymentRequests } from '@/hooks/usePaymentRequests';
 
 interface SidebarProps {
   user: User | null;
@@ -25,6 +26,8 @@ function initials(user: User | null) {
 export function Sidebar({ user, onNavigate, onLogout, layoutScope }: SidebarProps) {
   const pathname = usePathname() ?? '';
   const groups = getNavGroups(user);
+  const { requests } = usePaymentRequests();
+  const badges: Record<string, number> = { '/payments': requests.length };
 
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -83,6 +86,17 @@ export function Sidebar({ user, onNavigate, onLogout, layoutScope }: SidebarProp
                         )}
                       />
                       <span className="relative truncate">{item.name}</span>
+                      {badges[item.href] > 0 && (
+                        <span
+                          className={cn(
+                            'relative ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                            active ? 'bg-ovii-indigo text-white' : 'bg-ovii-coral text-white'
+                          )}
+                          aria-label={`${badges[item.href]} pending`}
+                        >
+                          {badges[item.href]}
+                        </span>
+                      )}
                     </Link>
                   </li>
                 );

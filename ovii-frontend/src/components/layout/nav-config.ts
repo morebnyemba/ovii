@@ -1,6 +1,6 @@
 import {
   Home, Send, Store, Banknote, History, Users, Gift, ShieldCheck, UserRound,
-  HandCoins, Briefcase, Building2, ArrowDownToLine, type LucideIcon,
+  HandCoins, Briefcase, Building2, ArrowDownToLine, Inbox, type LucideIcon,
 } from 'lucide-react';
 import type { User } from '@/lib/store/useUserStore';
 
@@ -31,6 +31,7 @@ export function getNavGroups(user: User | null): NavGroup[] {
         { name: 'Send money', href: '/send', icon: Send },
         { name: 'Request money', href: '/request', icon: ArrowDownToLine },
         { name: 'Pay merchant', href: '/transfer', icon: Store },
+        { name: 'Payment requests', href: '/payments', icon: Inbox },
         { name: 'Cash out', href: '/cashout', icon: Banknote },
         { name: 'Beneficiaries', href: '/beneficiaries', icon: Users },
       ],

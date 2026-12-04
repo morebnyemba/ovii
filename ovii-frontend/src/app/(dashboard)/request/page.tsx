@@ -1,176 +1,137 @@
 'use client';
 
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiDollarSign, FiLoader, FiCheckCircle, FiAlertTriangle, FiArrowLeft, FiUser, FiEdit2, FiCopy, FiShare2 } from 'react-icons/fi';
+import { useMemo, useState } from 'react';
+import Decimal from 'decimal.js';
+import { motion } from 'framer-motion';
+import { Check, Copy, Link2, MessageCircle, Share2 } from 'lucide-react';
 import { useUserStore } from '@/lib/store/useUserStore';
-import Link from 'next/link';
-import { z } from 'zod';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { formatMoney } from '@/lib/format';
 
-// Using the same color palette for consistency
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
-};
-
-// Define the validation schema using Zod
-const requestMoneySchema = z.object({
-  amount: z.coerce
-    .number({ error: "Please enter a valid amount." })
-    .positive({ message: "Amount must be greater than zero." }),
-  note: z.string().max(100, { message: "Note must be 100 characters or less." }).optional(),
-});
-
-// Type for our structured form errors
-type FormErrors = z.ZodFormattedError<z.infer<typeof requestMoneySchema>> | null;
+const AMOUNT_RE = /^\d+(\.\d{1,2})?$/;
 
 export default function RequestMoneyPage() {
-  const { user } = useUserStore();
-  
-  // State for form fields
+  const { user, wallet } = useUserStore();
+  const currency = wallet?.currency ?? 'USD';
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
+  const [copied, setCopied] = useState(false);
 
-  // State for UI feedback
-  const [isLoading, setIsLoading] = useState(false);
-  const [formErrors, setFormErrors] = useState<FormErrors>(null);
-  const [success, setSuccess] = useState(false);
-  const [generatedLink, setGeneratedLink] = useState('');
-  const [isCopied, setIsCopied] = useState(false);
+  const amountValid = amount === '' || (AMOUNT_RE.test(amount) && new Decimal(amount).greaterThan(0));
+  const phone = user?.phone_number ?? '';
 
-  const handleRequestMoney = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormErrors(null);
+  // A link into the payer's Send screen, pre-filled with my number, amount and note.
+  const link = useMemo(() => {
+    if (!phone || typeof window === 'undefined') return '';
+    const params = new URLSearchParams({ to: phone });
+    if (amount && amountValid) params.set('amount', new Decimal(amount).toFixed(2));
+    if (note.trim()) params.set('note', note.trim().slice(0, 100));
+    return `${window.location.origin}/send?${params.toString()}`;
+  }, [phone, amount, amountValid, note]);
 
-    const validationResult = requestMoneySchema.safeParse({ amount, note });
+  const message = [
+    `Hi! Please send me ${amount && amountValid ? formatMoney(new Decimal(amount).toFixed(2), currency) : 'money'} on Ovii`,
+    note.trim() ? ` for "${note.trim()}"` : '',
+    `.\nMy Ovii number: ${phone}\n${link}`,
+  ].join('');
 
-    if (!validationResult.success) {
-      setFormErrors(validationResult.error.format());
-      return;
+  const copy = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard unavailable */
     }
-
-    setIsLoading(true);
-
-    // TODO: Replace with actual API call via Zustand store to generate a unique link
-    // Simulating API call
-    setTimeout(() => {
-      const uniqueId = Math.random().toString(36).substring(2, 10);
-      const link = `https://ovii.me/pay/${user?.first_name?.toLowerCase() || 'user'}?amount=${validationResult.data.amount}&note=${encodeURIComponent(validationResult.data.note || '')}&req_id=${uniqueId}`;
-      setGeneratedLink(link);
-      setSuccess(true);
-      setIsLoading(false);
-    }, 1500);
   };
 
-  const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedLink).then(() => {
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2500);
-    });
-  };
-
-  const resetForm = () => {
-    setAmount('');
-    setNote('');
-    setFormErrors(null);
-    setSuccess(false);
-    setGeneratedLink('');
+  const share = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Pay me on Ovii', text: message });
+        return;
+      } catch {
+        /* cancelled */
+      }
+    }
+    copy(message);
   };
 
   return (
-    <div className="max-w-2xl mx-auto">
+    <div className="mx-auto max-w-lg space-y-6">
+      <PageHeader title="Request money" description="Share a link that opens Ovii with your details already filled in." />
+
+      <div className="space-y-5 rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-7">
+        <div className="space-y-2">
+          <Label htmlFor="amount">
+            Amount <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">{currency}</span>
+            <Input
+              id="amount"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))}
+              placeholder="0.00"
+              inputMode="decimal"
+              aria-invalid={!amountValid || undefined}
+              className="h-14 pl-16 text-2xl font-semibold tabular-nums"
+            />
+          </div>
+          {!amountValid && <p className="text-xs font-medium text-destructive">Enter a valid amount (up to 2 decimals).</p>}
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="note">
+            What&apos;s it for? <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <Input id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={100} placeholder="e.g. Design work, rent share" />
+        </div>
+      </div>
+
       <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        layout
+        className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover"
       >
-        <Link href="/" className="flex items-center gap-2 mb-4 text-sm font-semibold" style={{ color: COLORS.indigo }}>
-          <FiArrowLeft />
-          Back to Dashboard
-        </Link>
-        <h1 className="text-3xl md:text-4xl font-bold" style={{ color: COLORS.indigo }}>
-          Request Money
-        </h1>
-        <p className="mt-1" style={{ color: COLORS.darkIndigo }}>
-          Generate a secure link to get paid.
+        <p className="text-sm text-white/70">Preview</p>
+        <p className="mt-2 text-2xl font-bold tabular-nums">
+          {amount && amountValid ? formatMoney(new Decimal(amount).toFixed(2), currency) : 'Any amount'}
         </p>
+        <p className="mt-1 text-sm text-white/80">
+          to <span className="font-semibold text-white">{user ? `${user.first_name} ${user.last_name}`.trim() : 'you'}</span> · {phone}
+        </p>
+        {note.trim() && <p className="mt-1 text-sm text-ovii-mint">“{note.trim()}”</p>}
+        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-xs text-white/80">
+          <Link2 className="size-4 shrink-0" />
+          <span className="truncate">{link || 'Loading…'}</span>
+        </div>
       </motion.div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-        className="mt-8 bg-white p-6 md:p-8 rounded-2xl shadow-lg"
-        style={{ boxShadow: '0 4px 20px rgba(26, 27, 75, 0.1)' }}
-      >
-        <AnimatePresence mode="wait">
-          {success ? (
-            <motion.div
-              key="success"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center py-8"
-            >
-              <FiCheckCircle className="mx-auto text-6xl mb-4" style={{ color: COLORS.mint }} />
-              <h2 className="text-2xl font-bold" style={{ color: COLORS.indigo }}>Request Link Generated!</h2>
-              <p className="mt-2 mb-4" style={{ color: COLORS.darkIndigo }}>Share this link to receive your payment.</p>
-              
-              <div className="relative">
-                <input type="text" readOnly value={generatedLink} className="w-full rounded-lg border-2 bg-lightGray p-3 pr-12 text-sm" style={{ borderColor: COLORS.mint, color: COLORS.darkIndigo }} />
-                <button onClick={copyToClipboard} className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-md hover:bg-gray-200 transition-colors">
-                  {isCopied ? <FiCheckCircle style={{ color: COLORS.mint }} /> : <FiCopy style={{ color: COLORS.indigo }} />}
-                </button>
-              </div>
-              {isCopied && <p className="text-xs mt-2" style={{ color: COLORS.mint }}>Copied to clipboard!</p>}
-
-              <button
-                onClick={resetForm}
-                className="mt-6 font-bold py-3 px-8 rounded-full transition-colors"
-                style={{ backgroundColor: COLORS.gold, color: COLORS.indigo }}
-              >
-                Create Another Request
-              </button>
-            </motion.div>
-          ) : (
-            <motion.form
-              noValidate
-              key="form"
-              onSubmit={handleRequestMoney}
-              className="space-y-6"
-            >
-              <div>
-                <label htmlFor="amount" className="block text-sm font-medium mb-1" style={{ color: COLORS.indigo }}>Amount</label>
-                <div className="relative">
-                  <FiDollarSign className="absolute left-3 top-1/2 -translate-y-1/2 text-lg" style={{ color: COLORS.indigo, opacity: 0.5 }} />
-                  <input id="amount" type="number" step="0.01" min="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" required className={`w-full rounded-lg border-2 bg-transparent py-3 pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-offset-2 ${formErrors?.amount ? 'border-red-500' : 'border-mint'}`} style={{ color: COLORS.indigo, backgroundColor: COLORS.white }} />
-                </div>
-                {formErrors?.amount && <p className="mt-1 text-xs text-red-600">{formErrors.amount._errors[0]}</p>}
-              </div>
-              <div>
-                <label htmlFor="note" className="block text-sm font-medium mb-1" style={{ color: COLORS.indigo }}>Note for payment (Optional)</label>
-                <div className="relative">
-                  <FiEdit2 className="absolute left-3 top-1/2 -translate-y-1/2 text-lg" style={{ color: COLORS.indigo, opacity: 0.5 }} />
-                  <input id="note" type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g., For design work" className={`w-full rounded-lg border-2 bg-transparent py-3 pl-10 pr-3 focus:outline-none focus:ring-2 focus:ring-offset-2 ${formErrors?.note ? 'border-red-500' : 'border-mint'}`} style={{ color: COLORS.indigo, backgroundColor: COLORS.white }} />
-                </div>
-                {formErrors?.note && <p className="mt-1 text-xs text-red-600">{formErrors.note._errors[0]}</p>}
-              </div>
-
-              <button type="submit" disabled={isLoading} className="w-full flex items-center justify-center gap-2 font-bold py-4 px-6 rounded-full shadow-md transition-all hover:shadow-lg disabled:opacity-70 disabled:cursor-not-allowed" style={{ backgroundColor: COLORS.gold, color: COLORS.indigo }}>
-                {isLoading ? (
-                  <><FiLoader className="animate-spin" /><span>Generating Link...</span></>
-                ) : (
-                  <><FiShare2 /><span>Generate Request Link</span></>
-                )}
-              </button>
-            </motion.form>
-          )}
-        </AnimatePresence>
-      </motion.div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Button variant="gold" size="lg" onClick={share} disabled={!link || !amountValid} className="sm:col-span-1">
+          <Share2 /> Share
+        </Button>
+        <Button
+          asChild
+          variant="mint"
+          size="lg"
+          aria-disabled={!link || !amountValid}
+          className={!link || !amountValid ? 'pointer-events-none opacity-50' : undefined}
+        >
+          <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">
+            <MessageCircle /> WhatsApp
+          </a>
+        </Button>
+        <Button variant="outline" size="lg" onClick={() => copy(link)} disabled={!link || !amountValid}>
+          {copied ? <Check className="text-success" /> : <Copy />} {copied ? 'Copied' : 'Copy link'}
+        </Button>
+      </div>
+      <p className="text-center text-xs text-muted-foreground">
+        The payer still reviews the details and confirms with their own PIN. You&apos;ll be notified the moment money arrives.
+      </p>
     </div>
   );
 }

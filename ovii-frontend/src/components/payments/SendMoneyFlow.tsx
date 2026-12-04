@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import Decimal from 'decimal.js';
 import { z } from 'zod';
@@ -62,15 +63,20 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
   const copy = COPY[variant];
   const { user, wallet, loading, sendMoney, fetchWallet, isAuthenticated, error: storeError } = useUserStore();
 
+  // Pre-fill from a shared request link: /send?to=+263...&amount=10.00&note=Rent
+  const params = useSearchParams();
   const [step, setStep] = useState<Step>('details');
-  const [recipient, setRecipient] = useState('');
-  const [amount, setAmount] = useState('');
-  const [note, setNote] = useState('');
+  const [recipient, setRecipient] = useState(() => params?.get('to') ?? '');
+  const [amount, setAmount] = useState(() => {
+    const a = params?.get('amount') ?? '';
+    return /^\d+(\.\d{1,2})?$/.test(a) ? a : '';
+  });
+  const [note, setNote] = useState(() => (params?.get('note') ?? '').slice(0, 100));
   const [pin, setPin] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const { charge, loading: chargeLoading } = useTransactionCharge('TRANSFER', amount);
+  const { charge, loading: chargeLoading } = useTransactionCharge('TRANSFER', amount, { destination: recipient });
 
   // Always show a fresh balance before moving money.
   useEffect(() => {

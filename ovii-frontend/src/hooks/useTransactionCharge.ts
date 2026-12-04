@@ -9,7 +9,12 @@ import api from '@/lib/api';
  * the API on every keystroke, and ignores out-of-order responses so a slow
  * request for "1" can never overwrite the fee shown for "100".
  */
-export function useTransactionCharge(transactionType: string, amount: string, delay = 350) {
+export function useTransactionCharge(
+  transactionType: string,
+  amount: string,
+  opts: { destination?: string; delay?: number } = {}
+) {
+  const { destination, delay = 350 } = opts;
   const [charge, setCharge] = useState<Decimal | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -33,7 +38,12 @@ export function useTransactionCharge(transactionType: string, amount: string, de
       setLoading(true);
       try {
         const { data } = await api.get('/wallets/get-charge/', {
-          params: { transaction_type: transactionType, amount },
+          params: {
+            transaction_type: transactionType,
+            amount,
+            // Lets the backend quote the merchant PAYMENT tariff when the recipient is a merchant.
+            ...(destination?.trim() ? { destination_phone_number: destination.trim() } : {}),
+          },
         });
         if (!cancelled) setCharge(new Decimal(data?.charge_amount ?? 0));
       } catch {
@@ -47,7 +57,7 @@ export function useTransactionCharge(transactionType: string, amount: string, de
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [transactionType, amount, delay]);
+  }, [transactionType, amount, destination, delay]);
 
   return { charge, loading };
 }

@@ -10,11 +10,13 @@ import {
 } from 'lucide-react';
 import { useUserStore, type Transaction } from '@/lib/store/useUserStore';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatMoney, greeting } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { TransactionRow } from '@/components/transactions/TransactionRow';
+import { ReceiptModal } from '@/components/transactions/ReceiptModal';
+import { usePaymentRequests } from '@/hooks/usePaymentRequests';
 
 const container: Variants = {
   hidden: {},
@@ -68,47 +70,6 @@ function summarize(transactions: Transaction[], phone: string | undefined) {
   return { sent, received, net: received.minus(sent), avg, count };
 }
 
-function TransactionRow({ tx, phone, currency }: { tx: Transaction; phone?: string; currency: string }) {
-  const outgoing = tx.sender === phone;
-  const counterparty = outgoing ? tx.receiver || 'Unknown' : tx.sender || 'Unknown';
-  const failed = tx.status === 'FAILED';
-  const pending = tx.status === 'PENDING';
-
-  return (
-    <li className="flex items-center gap-3 rounded-2xl px-2 py-3 transition-colors hover:bg-secondary/60 sm:px-3">
-      <span
-        className={cn(
-          'flex size-11 shrink-0 items-center justify-center rounded-2xl',
-          outgoing ? 'bg-ovii-coral/10 text-ovii-coral-dark' : 'bg-success/10 text-success'
-        )}
-      >
-        {outgoing ? <ArrowUpRight className="size-5" /> : <ArrowDownLeft className="size-5" />}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-foreground">
-          {outgoing ? 'To' : 'From'} <span className="tabular-nums">{counterparty}</span>
-        </p>
-        <p className="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
-          {new Date(tx.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-          {' · '}
-          {new Date(tx.timestamp).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
-          {pending && <Badge variant="warning">Pending</Badge>}
-          {failed && <Badge variant="danger">Failed</Badge>}
-        </p>
-      </div>
-      <p
-        className={cn(
-          'shrink-0 text-sm font-semibold tabular-nums',
-          failed ? 'text-muted-foreground line-through' : outgoing ? 'text-foreground' : 'text-success'
-        )}
-      >
-        {outgoing ? '−' : '+'}
-        {formatMoney(tx.amount, currency)}
-      </p>
-    </li>
-  );
-}
-
 function DashboardSkeleton() {
   return (
     <div className="space-y-6" aria-busy="true" aria-label="Loading your dashboard">
@@ -136,6 +97,8 @@ export default function DashboardPage() {
   } = useUserStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [hideBalance, setHideBalance] = useState(false);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const { requests: paymentRequests } = usePaymentRequests();
 
   useEffect(() => {
     if (_hasHydrated && isAuthenticated) {
@@ -210,6 +173,29 @@ export default function DashboardPage() {
           <span className="hidden sm:inline">{isRefreshing ? 'Refreshing' : 'Refresh'}</span>
         </Button>
       </motion.div>
+
+      {/* Pending merchant payment requests */}
+      {paymentRequests.length > 0 && (
+        <motion.div variants={item}>
+          <Link
+            href="/payments"
+            className="group flex items-center gap-4 rounded-3xl border border-ovii-gold/50 bg-ovii-gold/12 p-4 transition-colors hover:bg-ovii-gold/20"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-ovii-gold text-ovii-indigo">
+              <Store className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ovii-indigo">
+                {paymentRequests.length === 1
+                  ? `${paymentRequests[0].merchant_name ?? 'A merchant'} requested ${formatMoney(paymentRequests[0].amount, wallet.currency)}`
+                  : `${paymentRequests.length} payment requests waiting`}
+              </span>
+              <span className="block text-sm text-ovii-indigo/70">Review and approve with your PIN</span>
+            </span>
+            <ChevronRight className="size-5 text-ovii-indigo transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </motion.div>
+      )}
 
       {/* Balance card */}
       <motion.section
@@ -347,7 +333,9 @@ export default function DashboardPage() {
           ) : recent.length > 0 ? (
             <ul className="-mx-2 divide-y divide-border/50 sm:-mx-3">
               {recent.map((tx) => (
-                <TransactionRow key={tx.id} tx={tx} phone={user?.phone_number} currency={currency} />
+                <li key={tx.id}>
+                  <TransactionRow tx={tx} myPhone={user?.phone_number} currency={currency} onSelect={setSelectedTx} />
+                </li>
               ))}
             </ul>
           ) : (
@@ -420,6 +408,7 @@ export default function DashboardPage() {
           </Panel>
         </div>
       </div>
+      <ReceiptModal tx={selectedTx} myPhone={user?.phone_number} currency={currency} onClose={() => setSelectedTx(null)} />
     </motion.div>
   );
 }

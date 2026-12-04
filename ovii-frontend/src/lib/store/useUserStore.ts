@@ -63,7 +63,8 @@ export interface User {
   address_line_2: string;
   city: string;
   postal_code: string;
-  country: string;
+  /** The API returns { code, name } (django-countries); older data may be a plain code. */
+  country: string | { code: string; name: string } | null;
   date_joined: string;
   created_at: string;
   last_login: string | null;
@@ -336,14 +337,16 @@ export const useUserStore = create<UserState>()(
         }
       },
 
+      /**
+       * PATCH only the fields given, then reload the full profile. The update
+       * endpoint returns just the editable subset, so storing its response
+       * directly would wipe name, phone, role etc. from the UI.
+       * Throws on failure so callers can show the error.
+       */
       updateUser: async (userData) => {
         if (!get().isAuthenticated) return;
-        try {
-          const response = await api.patch('/users/me/', userData);
-          set({ user: response.data });
-        } catch (err) {
-          console.error('Failed to update user profile:', err);
-        }
+        await api.patch('/users/me/', userData);
+        await get().fetchUser();
       },
     }),
     {
