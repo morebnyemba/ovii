@@ -32,6 +32,15 @@ export function PublicHeader() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // The mobile menu only exists below the lg breakpoint: if the window grows
+  // past it while the menu is open, close it so the scroll lock is released.
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => e.matches && setOpen(false);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   // Lock page scroll while the mobile menu is open.
   useEffect(() => {
     if (!open) return;
@@ -103,7 +112,7 @@ export function PublicHeader() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-t border-border/70 bg-white lg:hidden"
+            className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-border/70 bg-white lg:hidden"
           >
             <ul className="mx-auto max-w-6xl space-y-1 px-4 py-4 sm:px-6">
               {NAV.map((item) => (
