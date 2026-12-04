@@ -32,10 +32,28 @@ if not SECRET_KEY:
     import secrets as _secrets
     SECRET_KEY = "dev-only-" + _secrets.token_hex(32)
 
+# ------------------------------------------------------------------
+# Public domain. Everything domain-specific (hosts, CORS, CSRF, cookies,
+# callback URLs, emails) derives from this unless overridden individually.
+#   https://oviira.com      -> Next.js frontend
+#   https://api.oviira.com  -> this API, websockets and /admin
+# ------------------------------------------------------------------
+OVII_DOMAIN = os.getenv("OVII_DOMAIN", "oviira.com").strip().lower()
+OVII_FRONTEND_URL = os.getenv("OVII_FRONTEND_URL", f"https://{OVII_DOMAIN}").rstrip("/")
+OVII_API_URL = os.getenv("OVII_API_URL", f"https://api.{OVII_DOMAIN}").rstrip("/")
+
+
+def _csv_env(name, default):
+    return [v.strip() for v in os.getenv(name, default).split(",") if v.strip()]
+
+
 # ALLOWED_HOSTS should be a list of strings representing the host/domain names
 # that this Django site can serve. This is a security measure to prevent
-# HTTP Host header attacks.
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+# HTTP Host header attacks. "backend" lets other containers (and health
+# checks) reach Django by its compose service name.
+ALLOWED_HOSTS = _csv_env(
+    "ALLOWED_HOSTS", f"api.{OVII_DOMAIN},{OVII_DOMAIN},www.{OVII_DOMAIN},backend,127.0.0.1,localhost"
+)
 
 # ------------------------------------------------------------------
 # 3. APPS
@@ -98,10 +116,9 @@ if DEBUG:
 else:
     # In production, you should restrict this to your frontend's domain
     # We provide a sensible default and allow it to be overridden.
-    allowed_origins_str = os.getenv("CORS_ALLOWED_ORIGINS", "https://ovii.it.com")
-    CORS_ALLOWED_ORIGINS = [
-        origin.strip() for origin in allowed_origins_str.split(",") if origin.strip()
-    ]
+    CORS_ALLOWED_ORIGINS = _csv_env(
+        "CORS_ALLOWED_ORIGINS", f"https://{OVII_DOMAIN},https://www.{OVII_DOMAIN}"
+    )
 
 # Allow cookies / Authorization header
 CORS_ALLOW_CREDENTIALS = True
@@ -134,18 +151,20 @@ if not DEBUG:
     SECURE_BROWSER_XSS_FILTER = True
     # A list of trusted origins for unsafe requests (e.g. POST).
     # For 'https' schemes, the header must be a match.
-    trusted_origins_str = os.getenv("CSRF_TRUSTED_ORIGINS", "https://ovii.it.com")
-    CSRF_TRUSTED_ORIGINS = [
-        origin.strip() for origin in trusted_origins_str.split(",") if origin.strip()
-    ]
+    # Includes the API origin so the Django admin (served from the API host) can log in.
+    CSRF_TRUSTED_ORIGINS = _csv_env(
+        "CSRF_TRUSTED_ORIGINS",
+        f"https://{OVII_DOMAIN},https://www.{OVII_DOMAIN},https://api.{OVII_DOMAIN}",
+    )
     # This tells Django to trust the X-Forwarded-Proto header from our proxy (Nginx)
     # to determine if a request is secure. This is critical for CSRF checks.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-    # Set cookie domain to allow sharing across subdomains (e.g., ovii.it.com and api.ovii.it.com)
-    # The leading dot is important.
-    SESSION_COOKIE_DOMAIN = ".ovii.it.com"
-    CSRF_COOKIE_DOMAIN = ".ovii.it.com"
+    # Share cookies across subdomains (oviira.com and api.oviira.com). The
+    # leading dot matters. Must match the real domain or browsers drop the
+    # cookies and admin login fails CSRF. Set to an empty string to disable.
+    SESSION_COOKIE_DOMAIN = os.getenv("SESSION_COOKIE_DOMAIN", f".{OVII_DOMAIN}") or None
+    CSRF_COOKIE_DOMAIN = os.getenv("CSRF_COOKIE_DOMAIN", f".{OVII_DOMAIN}") or None
 
     # Tells the browser to send the CSRF cookie with cross-site API requests.
     CSRF_COOKIE_SAMESITE = "None"
@@ -339,7 +358,7 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Ovii is a fintech wallet and payment gateway designed to provide a seamless, fast, and secure way for users in Zimbabwe and beyond to send, receive, and manage money.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
-    "CONTACT": {"email": "support@ovii.it.com"},
+    "CONTACT": {"email": f"support@{OVII_DOMAIN}"},
     "LICENSE": {"name": "Proprietary"},
     "TAGS": [
         {"name": "Auth", "description": "Authentication and registration endpoints"},
@@ -434,8 +453,8 @@ EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "True").lower() == "true"
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "noreply@ovii.it.com")
-SERVER_EMAIL = os.getenv("SERVER_EMAIL", "errors@ovii.it.com")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", f"noreply@{OVII_DOMAIN}")
+SERVER_EMAIL = os.getenv("SERVER_EMAIL", f"errors@{OVII_DOMAIN}")
 
 # ------------------------------------------------------------------
 # 14.2. THIRD-PARTY INTEGRATION SETTINGS
@@ -454,7 +473,7 @@ ECOCASH_API_KEY = os.getenv("ECOCASH_API_KEY", "")
 ECOCASH_API_SECRET = os.getenv("ECOCASH_API_SECRET", "")
 # Publicly reachable URL that EcoCash will POST status updates to
 ECOCASH_WEBHOOK_URL = os.getenv(
-    "ECOCASH_WEBHOOK_URL", "https://api.ovii.it.com/api/integrations/webhooks/ecocash/"
+    "ECOCASH_WEBHOOK_URL", f"{OVII_API_URL}/api/integrations/webhooks/ecocash/"
 )
 
 # --- Paynow ---
@@ -462,10 +481,10 @@ PAYNOW_INTEGRATION_ID = os.getenv("PAYNOW_INTEGRATION_ID", "")
 PAYNOW_INTEGRATION_KEY = os.getenv("PAYNOW_INTEGRATION_KEY", "")
 PAYNOW_API_URL = os.getenv("PAYNOW_API_URL", "https://www.paynow.co.zw/interface")
 # URL Paynow redirects the customer to after payment
-PAYNOW_RETURN_URL = os.getenv("PAYNOW_RETURN_URL", "https://ovii.it.com/wallet/topup/complete")
+PAYNOW_RETURN_URL = os.getenv("PAYNOW_RETURN_URL", f"{OVII_FRONTEND_URL}/dashboard")
 # URL Paynow POSTs the transaction result to (must be publicly reachable)
 PAYNOW_RESULT_URL = os.getenv(
-    "PAYNOW_RESULT_URL", "https://api.ovii.it.com/api/integrations/webhooks/paynow/"
+    "PAYNOW_RESULT_URL", f"{OVII_API_URL}/api/integrations/webhooks/paynow/"
 )
 
 # --- System / Internal ---
@@ -534,18 +553,9 @@ JAZZMIN_UI_TWEAKS = {
 }
 
 # ------------------------------------------------------------------
-# 17. SYSTEM ACCOUNTS
-1
+# 17/18. (Paynow settings are defined once, above, with domain-derived
+# callback URLs. A duplicate block here used to reset them to None.)
 # ------------------------------------------------------------------
-# 18. PAYNOW INTEGRATION SETTINGS
-# ------------------------------------------------------------------
-PAYNOW_INTEGRATION_ID = os.getenv("PAYNOW_INTEGRATION_ID")
-PAYNOW_INTEGRATION_KEY = os.getenv("PAYNOW_INTEGRATION_KEY")
-PAYNOW_API_URL = os.getenv("PAYNOW_API_URL", "https://www.paynow.co.zw/interface")
-# The URL on your server that Paynow will post status updates to.
-PAYNOW_RESULT_URL = os.getenv("PAYNOW_RESULT_URL")
-# The URL to redirect the user to after they complete payment on the Paynow page.
-PAYNOW_RETURN_URL = os.getenv("PAYNOW_RETURN_URL")
 
 # ------------------------------------------------------------------
 # 19. WHATSAPP CLOUD API SETTINGS

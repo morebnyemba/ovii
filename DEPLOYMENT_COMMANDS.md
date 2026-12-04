@@ -75,7 +75,7 @@ docker compose exec backend bash
 docker compose exec backend python manage.py shell
 
 # Open database shell
-docker compose exec db psql -U $DATABASE_USER -d $DATABASE_NAME
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 ```
 
 ---
@@ -300,22 +300,22 @@ docker compose exec backend python manage.py shell
 
 ```bash
 # Connect to database
-docker compose exec db psql -U $DATABASE_USER -d $DATABASE_NAME
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
 
-# Backup database
-docker compose exec db pg_dump -U $DATABASE_USER $DATABASE_NAME > backup.sql
+# Backup database (custom format; run before every deploy)
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > backup_$(date +%Y%m%d_%H%M).dump
 
-# Restore database
-cat backup.sql | docker compose exec -T db psql -U $DATABASE_USER -d $DATABASE_NAME
+# Restore database (overwrites existing data)
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < backup_YYYYMMDD_HHMM.dump
 
 # Check database size
-docker compose exec db psql -U $DATABASE_USER -d $DATABASE_NAME -c "SELECT pg_size_pretty(pg_database_size('$DATABASE_NAME'));"
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT pg_size_pretty(pg_database_size(current_database()));"'
 
 # List all tables
-docker compose exec db psql -U $DATABASE_USER -d $DATABASE_NAME -c "\dt"
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'
 
-# List all users
-docker compose exec db psql -U $DATABASE_USER -d $DATABASE_NAME -c "SELECT * FROM users_oviiuser LIMIT 10;"
+# List some users
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, phone_number, role, verification_level FROM users_oviiuser LIMIT 10;"'
 ```
 
 ### Redis Commands

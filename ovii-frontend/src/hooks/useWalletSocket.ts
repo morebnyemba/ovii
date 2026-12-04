@@ -36,7 +36,7 @@ export const useWalletSocket = () => {
     }
 
     isConnecting.current = true;
-    const wsUrl = process.env.NEXT_PUBLIC_WEBSOCKET_URL || 'wss://api.ovii.it.com/ws/wallet/';
+    const wsUrl = process.env.NEXT_PUBLIC_WEBSOCKET_URL || 'wss://api.oviira.com/ws/wallet/';
     const fullUrl = `${wsUrl}?token=${accessToken}`;
 
     console.log('Ovii: Connecting to real-time service...');

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { cn } from '@/lib/utils';
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'https://api.ovii.it.com/api').replace(/\/$/, '');
+const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'https://api.oviira.com/api').replace(/\/$/, '');
 
 function CodeBlock({ code, label }: { code: string; label: string }) {
   const [copied, setCopied] = useState(false);
