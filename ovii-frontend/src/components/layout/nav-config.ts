@@ -1,6 +1,6 @@
 import {
   Home, Send, Store, Banknote, History, Users, Gift, ShieldCheck, UserRound,
-  HandCoins, Briefcase, Building2, ArrowDownToLine, Inbox, Receipt, Code2, Settings, type LucideIcon,
+  HandCoins, Briefcase, Building2, ArrowDownToLine, Inbox, Receipt, Code2, Settings, Percent, IdCard, type LucideIcon,
 } from 'lucide-react';
 import type { User } from '@/lib/store/useUserStore';
 
@@ -39,10 +39,12 @@ export function getNavGroups(user: User | null): NavGroup[] {
   ];
 
   const business: NavItem[] = [];
-  if (user?.role === 'AGENT' || user?.agent_profile) {
+  if (user?.role === 'AGENT') {
     business.push(
       { name: 'Agent hub', href: '/agents', icon: Briefcase },
-      { name: 'Cash in / out', href: '/agents/cash-in-out', icon: HandCoins },
+      { name: 'Cash in', href: '/agents/cash-in-out', icon: HandCoins },
+      { name: 'Commissions', href: '/agents/commissions', icon: Percent },
+      { name: 'Agent profile', href: '/agents/profile', icon: IdCard },
     );
   }
   if (user?.role === 'MERCHANT') {
@@ -80,7 +82,7 @@ export function isActivePath(pathname: string, href: string): boolean {
   if (href === '/dashboard') return pathname === '/dashboard';
   // /agents must not light up for /agents/cash-in-out etc. when both are listed.
   if (href === '/merchants') return pathname === '/merchants';
-  if (href === '/agents') return pathname === '/agents' || pathname.startsWith('/agents/profile') || pathname.startsWith('/agents/commissions');
+  if (href === '/agents') return pathname === '/agents';
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

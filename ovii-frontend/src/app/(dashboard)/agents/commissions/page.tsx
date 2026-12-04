@@ -1,121 +1,85 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from "react";
-import { useUserStore } from "@/lib/store/useUserStore";
-import { Card, CardContent } from "@/components/ui/card";
-import { useRouter } from "next/navigation";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
-import toast from "react-hot-toast";
-import api from "@/lib/api";
+import { useMemo, useState } from 'react';
+import Decimal from 'decimal.js';
+import { ChevronLeft, ChevronRight, Percent, Wallet } from 'lucide-react';
+import useSWR from 'swr';
+import api from '@/lib/api';
+import { formatMoney } from '@/lib/format';
+import { useUserStore } from '@/lib/store/useUserStore';
+import { AgentGate } from '@/components/agents/AgentGate';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
 
-const CommissionsPage = () => {
-  const { user, wallet } = useUserStore();
-  const router = useRouter();
-  const [commissions, setCommissions] = useState([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+interface Commission {
+  amount: string;
+  description: string;
+  timestamp: string;
+}
+interface Page {
+  count: number;
+  total_pages: number;
+  results: Commission[];
+}
 
-  const fetchCommissions = async (page: number) => {
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await api.get(`/agents/commissions/?page=${page}`);
-      setCommissions(response.data.results);
-      setTotalPages(response.data.total_pages);
-    } catch (err: any) {
-      const errorMessage = err.response?.data?.detail || "Could not fetch commission history.";
-      setError(errorMessage);
-      toast.error(errorMessage);
-    } finally {
-      setLoading(false);
-    }
-  };
+const fetcher = (url: string) => api.get<Page>(url).then((r) => r.data);
 
-  useEffect(() => {
-    if (user && user.role !== "AGENT") {
-      router.push("/dashboard"); // Redirect if not an agent
-    }
-    fetchCommissions(currentPage);
-  }, [user, currentPage, router]);
-
-
-  if (!user || user.role !== "AGENT") {
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <p>Loading commissions or redirecting...</p>
-      </div>
-    );
-  }
+function Commissions({ rate }: { rate: string | number | null }) {
+  const { wallet } = useUserStore();
+  const currency = wallet?.currency ?? 'USD';
+  const [pageNo, setPageNo] = useState(1);
+  const { data, isLoading } = useSWR(`/agents/commissions/?page=${pageNo}`, fetcher, { keepPreviousData: true });
+  const rows = data?.results ?? [];
+  const pageTotal = useMemo(() => rows.reduce((a, c) => a.plus(new Decimal(c.amount || 0)), new Decimal(0)), [rows]);
 
   return (
-    <div className="container mx-auto py-10">
-      <h1 className="text-3xl font-bold mb-6">Commission History</h1>
-
-      {loading ? (
-        <p>Loading commissions...</p>
-      ) : error ? (
-        <p className="text-red-500">{error}</p>
-      ) : commissions.length > 0 ? (
-        <div className="space-y-4">
-          {commissions.map((tx: any) => (
-            <Card key={tx.id}>
-              <CardContent className="p-4 flex justify-between items-center">
-                <div>
-                  <p className="text-lg font-semibold">{tx.description}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {new Date(tx.timestamp).toLocaleString()}
-                  </p>
-                </div>
-                <p className="text-lg font-bold text-green-500">
-                  +{tx.amount} {wallet?.currency || "ZWL"}
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-          <Pagination>
-            <PaginationContent>
-              <PaginationItem>
-                <PaginationPrevious
-                  href="#"
-                  onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                  isActive={currentPage > 1}
-                />
-              </PaginationItem>
-              {[...Array(totalPages)].map((_, i) => (
-                <PaginationItem key={i}>
-                  <PaginationLink
-                    href="#"
-                    onClick={() => setCurrentPage(i + 1)}
-                    isActive={currentPage === i + 1}
-                  >
-                    {i + 1}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
-              <PaginationItem>
-                <PaginationNext
-                  href="#"
-                  onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                  isActive={currentPage < totalPages}
-                />
-              </PaginationItem>
-            </PaginationContent>
-          </Pagination>
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title="Commissions" description="What you’ve earned helping customers move money." />
+      <div className="grid grid-cols-2 gap-3">
+        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+          <Percent className="size-5 text-ovii-mint-dark" />
+          <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{rate != null ? `${rate}%` : '—'}</p>
+          <p className="text-xs text-muted-foreground">Your commission rate</p>
         </div>
-      ) : (
-        <p>No commission history found.</p>
+        <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
+          <Wallet className="size-5 text-ovii-mint-dark" />
+          <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{formatMoney(pageTotal.toFixed(2), currency)}</p>
+          <p className="text-xs text-muted-foreground">{data?.count ?? 0} commission entries{(data?.total_pages ?? 1) > 1 ? ' · this page' : ''}</p>
+        </div>
+      </div>
+      <section className="rounded-3xl border border-border/70 bg-card p-3 shadow-card sm:p-4">
+        {isLoading && !data ? (
+          <div className="space-y-3 p-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12 rounded-2xl" />)}</div>
+        ) : rows.length === 0 ? (
+          <EmptyState icon={Percent} title="No commissions yet" description="Commission entries will appear here once they are credited to your account." />
+        ) : (
+          <ul className="divide-y divide-border/50">
+            {rows.map((c, i) => (
+              <li key={`${c.timestamp}-${i}`} className="flex items-center gap-3 px-2 py-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-success/10 text-success"><Percent className="size-4" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{c.description || 'Commission'}</span>
+                  <span className="block text-xs text-muted-foreground">{new Date(c.timestamp).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                </span>
+                <span className="font-semibold tabular-nums text-success">+{formatMoney(c.amount, currency)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {(data?.total_pages ?? 1) > 1 && (
+        <nav className="flex items-center justify-between">
+          <Button variant="outline" onClick={() => setPageNo((p) => p - 1)} disabled={pageNo <= 1}><ChevronLeft /> Newer</Button>
+          <span className="text-sm tabular-nums text-muted-foreground">Page {pageNo} of {data?.total_pages}</span>
+          <Button variant="outline" onClick={() => setPageNo((p) => p + 1)} disabled={pageNo >= (data?.total_pages ?? 1)}>Older <ChevronRight /></Button>
+        </nav>
       )}
     </div>
   );
-};
+}
 
-export default CommissionsPage;
+export default function CommissionsPage() {
+  return <AgentGate>{(a) => <Commissions rate={a.commission_rate} />}</AgentGate>;
+}
