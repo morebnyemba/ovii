@@ -1,271 +1,149 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FiLock, FiLoader, FiAlertCircle, FiCheckCircle, FiShield } from 'react-icons/fi';
-import api from '@/lib/api';
-import { useUserStore } from '@/lib/store/useUserStore';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
 import Cookies from 'js-cookie';
+import api from '@/lib/api';
+import { getErrorMessage } from '@/lib/errors';
+import { useUserStore } from '@/lib/store/useUserStore';
+import { PinInput } from '@/components/ui/pin-input';
+import { Button } from '@/components/ui/button';
+import { Logo } from '@/components/layout/Logo';
 
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
-};
+const WEAK = new Set(['0000', '1111', '2222', '3333', '4444', '5555', '6666', '7777', '8888', '9999', '1234', '4321', '1212', '0123']);
+
+type Stage = 'create' | 'confirm' | 'done';
 
 export default function SetPinPage() {
-  // Form fields
-  const [pin, setPin] = useState('');
-  const [pinConfirmation, setPinConfirmation] = useState('');
-
-  // UI State
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [shake, setShake] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
-  const [success, setSuccess] = useState(false);
-
   const router = useRouter();
   const { user, fetchUser, _hasHydrated } = useUserStore();
+  const [stage, setStage] = useState<Stage>('create');
+  const [pin, setPin] = useState('');
+  const [confirmPin, setConfirmPin] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    setIsMounted(true);
     if (!_hasHydrated) return;
-    // If user is not logged in or has already set a PIN, redirect them.
-    if (!user) {
-      router.replace('/login');
-    } else if (user.has_set_pin) {
-      router.replace('/dashboard');
-    }
-  }, [user, router, _hasHydrated]);
+    if (!user) router.replace('/login');
+    else if (user.has_set_pin && stage !== 'done') router.replace('/dashboard');
+  }, [user, _hasHydrated, router, stage]);
 
-  const getApiErrorMessage = (err: any): string => {
-    if (err.response?.data) {
-      const data = err.response.data;
-      if (typeof data.detail === 'string') return data.detail;
-      const fieldName = Object.keys(data)[0];
-      const firstError = data[fieldName];
-      if (Array.isArray(firstError) && firstError.length > 0) {
-        return firstError[0];
-      }
-    }
-    return 'An unexpected error occurred. Please try again.';
-  };
-
-  const triggerError = (msg: string) => {
+  const fail = (msg: string) => {
     setError(msg);
-    setShake(true);
-    setTimeout(() => setShake(false), 500);
+    setShakeKey((k) => k + 1);
   };
 
-  const handleSetPin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-      triggerError('Your PIN must be 4 digits.');
+  const onCreated = (value: string) => {
+    if (WEAK.has(value)) {
+      fail('That PIN is too easy to guess. Try another.');
+      setPin('');
       return;
     }
+    setError(null);
+    setStage('confirm');
+  };
 
-    if (pin !== pinConfirmation) {
-      triggerError('PINs do not match.');
+  const submit = async (value = confirmPin) => {
+    if (value.length !== 4 || loading) return;
+    if (value !== pin) {
+      fail('PINs don’t match. Try again.');
+      setConfirmPin('');
       return;
     }
-
     setLoading(true);
-
+    setError(null);
     try {
-      const response = await api.post('/users/me/set-pin/', { pin, pin_confirmation: pinConfirmation });
-      const { tokens } = response.data;
-
-      if (tokens) {
-        Cookies.set('access_token', tokens.access, { expires: 1, secure: process.env.NODE_ENV === 'production' });
-        Cookies.set('refresh_token', tokens.refresh, { expires: 7, secure: process.env.NODE_ENV === 'production' });
-        await fetchUser();
+      const { data } = await api.post('/users/me/set-pin/', { pin, pin_confirmation: value });
+      const tokens = data?.tokens as { access?: string; refresh?: string } | undefined;
+      if (tokens?.access) {
+        // Keep the store and cookies in sync with the re-issued tokens.
+        useUserStore.setState((s) => ({ accessToken: tokens.access!, refreshToken: tokens.refresh ?? s.refreshToken }));
+        const secure = process.env.NODE_ENV === 'production';
+        Cookies.set('access_token', tokens.access, { expires: 1, secure });
+        if (tokens.refresh) Cookies.set('refresh_token', tokens.refresh, { expires: 7, secure });
       }
-      setSuccess(true);
-      setTimeout(() => router.push('/dashboard'), 1500);
-    } catch (err: any) {
-      triggerError(getApiErrorMessage(err));
+      await fetchUser(); // has_set_pin is now true
+      setStage('done');
+      setTimeout(() => router.push('/dashboard'), 1400);
+    } catch (err) {
+      setConfirmPin('');
+      fail(getErrorMessage(err, 'Could not set your PIN.'));
     } finally {
       setLoading(false);
     }
   };
 
-  const handlePinChange = (value: string, field: 'pin' | 'confirmation') => {
-    if (/^\d{0,4}$/.test(value)) {
-      if (field === 'pin') {
-        setPin(value);
-      } else {
-        setPinConfirmation(value);
-      }
-    }
-  };
-
-  if (!_hasHydrated) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <FiLoader className="animate-spin text-4xl text-white" />
-      </div>
-    );
-  }
-
-  const renderPinForm = () => (
-    <motion.form
-      key="pin-form"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onSubmit={handleSetPin}
-      className="space-y-6"
-    >
-      <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }}>
-        <label htmlFor="pin" className="block text-sm font-medium" style={{ color: COLORS.indigo }}>Create a 4-Digit PIN</label>
-        <div className="relative mt-1">
-          <FiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-xl" style={{ color: COLORS.indigo }} />
-          <input id="pin" type="password" value={pin} onChange={(e) => handlePinChange(e.target.value, 'pin')} placeholder="****" maxLength={4} required className="w-full rounded-lg border-2 bg-transparent py-3 pl-10 pr-3 text-lg text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-offset-2" style={{ borderColor: COLORS.mint, color: COLORS.indigo, backgroundColor: COLORS.lightGray, letterSpacing: '0.5em' }} />
-        </div>
-      </motion.div>
-
-      <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }}>
-        <label htmlFor="pinConfirmation" className="block text-sm font-medium" style={{ color: COLORS.indigo }}>Confirm PIN</label>
-        <div className="relative mt-1">
-          <FiLock className="absolute left-3 top-1/2 -translate-y-1/2 text-xl" style={{ color: COLORS.indigo }} />
-          <input id="pinConfirmation" type="password" value={pinConfirmation} onChange={(e) => handlePinChange(e.target.value, 'confirmation')} placeholder="****" maxLength={4} required className="w-full rounded-lg border-2 bg-transparent py-3 pl-10 pr-3 text-lg text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-offset-2" style={{ borderColor: COLORS.mint, color: COLORS.indigo, backgroundColor: COLORS.lightGray, letterSpacing: '0.5em' }} />
-        </div>
-      </motion.div>
-
-      <AnimatePresence>
-        {error && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
-            <div className="flex items-center justify-center gap-2 rounded-lg bg-red-50 p-3">
-              <FiAlertCircle className="text-red-500" />
-              <p className="text-sm text-red-600">{error}</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.6 }}>
-        <button type="submit" disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-lg py-3 text-lg font-semibold shadow-md transition-all hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-80" style={{ backgroundColor: COLORS.gold, color: COLORS.indigo }}>
-          {loading ? (
-            <><FiLoader className="animate-spin" /><span>Setting PIN...</span></>
-          ) : (
-            'Set Transaction PIN'
-          )}
-        </button>
-      </motion.div>
-    </motion.form>
-  );
-
-  const renderSuccessMessage = () => (
-    <motion.div
-      key="success-message"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="text-center"
-    >
-      <motion.div animate={{ scale: [1, 1.1, 1], transition: { duration: 0.5 } }} className="mb-6">
-        <FiCheckCircle className="mx-auto text-5xl" style={{ color: COLORS.mint }} />
-      </motion.div>
-      <p className="text-lg" style={{ color: COLORS.indigo }}>
-        PIN set successfully! Redirecting...
-      </p>
-    </motion.div>
-  );
-
   return (
-    <motion.main
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="flex min-h-screen items-center justify-center bg-gradient-to-br p-4 md:p-8"
-      style={{
-        background: `linear-gradient(135deg, ${COLORS.darkIndigo} 0%, ${COLORS.mint} 100%)`,
-      }}
-    >
+    <main className="bg-ovii-hero flex min-h-dvh items-center justify-center px-4 py-12">
       <motion.div
-        initial={{ y: isMounted ? 20 : 0, opacity: isMounted ? 0 : 1 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4, ease: 'easeOut' }}
-        className="w-full max-w-md"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-md rounded-3xl bg-card p-7 shadow-2xl sm:p-9"
       >
-        <motion.div
-          animate={{ scale: shake ? [1, 0.98, 1.02, 1] : 1 }}
-          transition={{ duration: 0.4 }}
-          className="rounded-2xl bg-white p-6 shadow-2xl md:p-8"
-          style={{ backgroundColor: COLORS.white }}
-        >
-          {/* Header Section */}
-          <div className="mb-6 text-center">
-            <motion.div
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.1 }}
-              className="flex justify-center"
-            >
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-indigo-100">
-                {success ? (
-                  <FiCheckCircle className="text-2xl" style={{ color: COLORS.mint }} />
+        <Logo tone="dark" />
+
+        <AnimatePresence mode="wait" initial={false}>
+          {stage === 'done' ? (
+            <motion.div key="done" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="py-6 text-center">
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 15 }} className="mx-auto mb-4 flex size-20 items-center justify-center rounded-full bg-success/12 text-success">
+                <CheckCircle2 className="size-10" />
+              </motion.div>
+              <h1 className="text-2xl font-bold text-ovii-indigo">PIN set</h1>
+              <p className="mt-1 text-muted-foreground">Taking you to your wallet…</p>
+            </motion.div>
+          ) : (
+            <motion.div key={stage} initial={{ opacity: 0, x: stage === 'confirm' ? 24 : -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: stage === 'confirm' ? -24 : 24 }}>
+              <div className="mt-6 flex size-14 items-center justify-center rounded-2xl bg-ovii-gold/20 text-ovii-indigo">
+                <Lock className="size-6" />
+              </div>
+              <h1 className="mt-4 text-2xl font-bold text-ovii-indigo">{stage === 'create' ? 'Create your PIN' : 'Confirm your PIN'}</h1>
+              <p className="mt-1 text-muted-foreground">
+                {stage === 'create' ? 'You’ll use these 4 digits to approve every payment.' : 'Enter the same 4 digits again.'}
+              </p>
+
+              <motion.div key={shakeKey} animate={shakeKey ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.4 }} className="mt-8">
+                {stage === 'create' ? (
+                  <PinInput value={pin} onChange={(v) => { setPin(v); if (error) setError(null); }} onComplete={onCreated} invalid={!!error} autoFocus aria-label="New PIN" />
                 ) : (
-                  <FiLock className="text-2xl" style={{ color: COLORS.gold }} />
+                  <PinInput value={confirmPin} onChange={(v) => { setConfirmPin(v); if (error) setError(null); }} onComplete={(v) => submit(v)} invalid={!!error} disabled={loading} autoFocus aria-label="Confirm PIN" />
+                )}
+              </motion.div>
+
+              <div className="mt-4 min-h-12" aria-live="polite">
+                {error && (
+                  <p role="alert" className="flex items-start gap-2 rounded-2xl bg-destructive/10 p-3 text-sm text-destructive">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" /> {error}
+                  </p>
                 )}
               </div>
-            </motion.div>
-            
-            <motion.h1
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.2 }}
-              className="text-3xl font-bold md:text-4xl"
-              style={{ color: COLORS.indigo }}
-            >
-              {success ? 'All Set!' : 'Secure Your Account'}
-            </motion.h1>
-            
-            <motion.p
-              initial={{ y: -10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.3 }}
-              className="mt-2 text-sm opacity-80 md:text-base"
-              style={{ color: COLORS.indigo }}
-            >
-              {success 
-                ? 'Your account is now fully secured.' 
-                : 'Create a 4-digit PIN to authorize transactions.'
-              }
-            </motion.p>
-          </div>
 
-          {/* Main Form Area */}
-          <AnimatePresence mode="wait">
-            {success 
-              ? renderSuccessMessage()
-              : renderPinForm()
-            }
-          </AnimatePresence>
+              {stage === 'confirm' ? (
+                <div className="flex gap-3">
+                  <Button variant="outline" size="lg" onClick={() => { setStage('create'); setPin(''); setConfirmPin(''); setError(null); }} disabled={loading}>
+                    <ArrowLeft /> Back
+                  </Button>
+                  <Button variant="gold" size="lg" className="flex-1" disabled={confirmPin.length !== 4} loading={loading} onClick={() => submit()}>
+                    Set PIN
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="gold" size="lg" block disabled={pin.length !== 4} onClick={() => onCreated(pin)}>
+                  Continue
+                </Button>
+              )}
 
-          {/* Footer Section */}
-          {!success && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.7 }}
-              className="mt-6 border-t pt-4"
-            >
-              <div className="flex items-center justify-center gap-2 text-xs text-gray-500">
-                <FiShield className="text-indigo-400" />
-                <span>This PIN is separate from your login code.</span>
-              </div>
+              <ul className="mt-6 space-y-1.5 text-xs text-muted-foreground">
+                <li className="flex items-center gap-2"><ShieldCheck className="size-3.5 text-success" /> Stored encrypted — not even Ovii can see it</li>
+                <li className="flex items-center gap-2"><ShieldCheck className="size-3.5 text-success" /> Avoid birthdays and repeated digits</li>
+              </ul>
             </motion.div>
           )}
-        </motion.div>
+        </AnimatePresence>
       </motion.div>
-    </motion.main>
+    </main>
   );
 }
