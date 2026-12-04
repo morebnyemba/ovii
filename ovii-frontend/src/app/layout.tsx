@@ -28,6 +28,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body className="min-h-dvh antialiased font-sans">
+        {/* Scroll-reveal content starts hidden for its entrance animation;
+            without JavaScript it must simply be visible. */}
+        <noscript>
+          <style>{`[data-reveal]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

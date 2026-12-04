@@ -1,8 +1,9 @@
 # ovii_backend/Dockerfile
 # --- Stage 1: Builder ---
-# --- Stage 1: Builder ---
 # This stage installs dependencies into a virtual environment to keep the final image slim.
-FROM python:3.11-slim-bullseye AS builder
+# Debian 13 "trixie": bullseye (Debian 11) is end-of-life and its security
+# packages have been removed from deb.debian.org, so apt-get fails with 404s.
+FROM python:3.11-slim-trixie AS builder
 
 # Set environment variables to improve container-friendliness
 ENV PYTHONDONTWRITEBYTECODE 1
@@ -33,14 +34,14 @@ RUN pip install --no-cache-dir -r requirements.txt psycopg2-binary
 
 # --- Stage 2: Final Application Image ---
 # This stage creates the final, smaller image with the application and its dependencies.
-FROM python:3.11-slim-bullseye AS final
+FROM python:3.11-slim-trixie AS final
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1
 
 # Create a non-root user and group for security
-RUN addgroup --system app && adduser --system --group app
+RUN groupadd --system app && useradd --system --gid app --create-home --home-dir /home/app app
 
 # Copy the virtual environment from the builder stage
 COPY --from=builder /opt/venv /opt/venv

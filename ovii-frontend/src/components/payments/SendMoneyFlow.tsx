@@ -381,7 +381,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
                 {loading.sendMoney ? 'Processing…' : `${copy.cta} ${formatMoney(total.toFixed(2), currency)}`}
               </Button>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-                <ShieldCheck className="size-3.5" /> Protected by your PIN and end-to-end encryption
+                <ShieldCheck className="size-3.5" /> Protected by your PIN over an encrypted connection
               </p>
             </motion.div>
           )}
