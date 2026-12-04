@@ -4,9 +4,15 @@ Date: 2024-05-21
 Description: Defines API views for the agents app.
 """
 
+import secrets
+
+from django.db import transaction as db_transaction
+from django.db.models import Q
 from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from .models import Agent
 from .permissions import IsApprovedAgent
 from .serializers import (
     AgentProfileSerializer,
@@ -44,9 +50,26 @@ class AgentOnboardingView(generics.CreateAPIView):
         from users.models import OviiUser
 
         user = self.request.user
-        user.role = OviiUser.Role.AGENT
-        user.save()
-        serializer.save(user=user)
+        if hasattr(user, "agent_profile"):
+            raise ValidationError({"detail": "You already have an agent application."})
+        if hasattr(user, "merchant_profile"):
+            raise ValidationError({"detail": "Merchant accounts cannot also register as agents."})
+
+        # Role change and profile creation succeed or fail together.
+        with db_transaction.atomic():
+            user.role = OviiUser.Role.AGENT
+            user.save(update_fields=["role"])
+            serializer.save(user=user, agent_code=self._generate_agent_code())
+
+    @staticmethod
+    def _generate_agent_code() -> str:
+        """Unique, human-friendly code customers type at the agent (e.g. AG-7K2Q9M)."""
+        alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O/1/I confusion
+        for _ in range(20):
+            code = "AG-" + "".join(secrets.choice(alphabet) for _ in range(6))
+            if not Agent.objects.filter(agent_code=code).exists():
+                return code
+        raise ValidationError({"detail": "Could not allocate an agent code. Please try again."})
 
 
 class AgentProfileView(generics.RetrieveAPIView):
@@ -138,9 +161,11 @@ class AgentTransactionHistoryView(generics.ListAPIView):
         Returns the transactions where the agent is either the sender or the receiver.
         """
         user = self.request.user
-        return Transaction.objects.filter(
-            models.Q(wallet__user=user) | models.Q(related_wallet__user=user)
-        ).order_by("-timestamp")
+        return (
+            Transaction.objects.filter(Q(wallet__user=user) | Q(related_wallet__user=user))
+            .select_related("wallet__user", "related_wallet__user")
+            .order_by("-timestamp")
+        )
 
 
 class AgentCommissionHistoryView(generics.ListAPIView):
