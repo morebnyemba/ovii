@@ -486,6 +486,15 @@ TRANSACTION_LIMITS = {
 }
 
 # ------------------------------------------------------------------
+# 15.0 AGENT COMMISSIONS
+# Agents earn (tier.commission_rate)% of every cash-in and cash-out they
+# process. Agents without a tier earn this default rate (percent).
+AGENT_DEFAULT_COMMISSION_RATE = Decimal(os.getenv("AGENT_DEFAULT_COMMISSION_RATE", "0.00"))
+# System wallet that funds commissions. Its (negative) balance is the total
+# commission paid out, for reconciliation against fee income.
+AGENT_COMMISSION_POOL_NAME = "Agent Commission Pool"
+
+# ------------------------------------------------------------------
 # 15.1 REFERRAL BONUS SETTINGS
 # ------------------------------------------------------------------
 # Amount credited to the user who made the referral

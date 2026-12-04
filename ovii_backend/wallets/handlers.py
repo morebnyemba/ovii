@@ -217,10 +217,12 @@ def handle_transaction_completed(sender, **kwargs):
 
     # --- Commission Transaction Notifications ---
     elif tx_type == Transaction.TransactionType.COMMISSION:
-        # Notify the user whose wallet was charged the commission
-        commission_msg = f"A commission of {amount} {currency} was deducted from your wallet."
+        # Commissions are credited to the agent (the transaction's primary wallet).
+        source = getattr(transaction, "commission_source", None)
+        on = f" on {source.transaction_reference}" if source else ""
+        commission_msg = f"You earned a commission of {amount} {currency}{on}."
         send_realtime_notification.delay(sender_user.id, commission_msg)
-        _create_and_send_notification(sender_user, "Commission Charged", commission_msg)
+        _create_and_send_notification(sender_user, "Commission Earned", commission_msg)
 
     # --- Compensation Transaction Notifications ---
     elif tx_type == Transaction.TransactionType.COMPENSATION:

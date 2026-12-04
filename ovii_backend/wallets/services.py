@@ -89,7 +89,11 @@ def create_transaction(
         amount_sent_today = (
             sender_wallet.transactions.filter(
                 timestamp__gte=today_start, status=Transaction.Status.COMPLETED
-            ).aggregate(total=Sum("amount"))["total"]
+            )
+            # Commissions are money *earned* by the wallet owner (recorded with
+            # their wallet as the primary wallet); they are not spending.
+            .exclude(transaction_type=Transaction.TransactionType.COMMISSION)
+            .aggregate(total=Sum("amount"))["total"]
             or Decimal("0.00")
         )
 

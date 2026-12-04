@@ -5,7 +5,7 @@ Description: Defines the Wallet and Transaction models for the wallets app.
 """
 
 import uuid
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from django.db import models
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -73,7 +73,9 @@ class TransactionCharge(models.Model):
         if self.max_charge is not None:
             charge = min(charge, self.max_charge)
 
-        return max(charge, self.min_charge)
+        # Round to the cent once, here, so the sender debit, receiver credit and
+        # fee-wallet credit are all computed from the same stored value.
+        return Decimal(max(charge, self.min_charge)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 class Wallet(models.Model):
@@ -226,13 +228,29 @@ class Transaction(models.Model):
         help_text=_("Merchant's own reference for an API payment request (idempotency key)."),
     )
 
+    # For COMMISSION transactions: the agent cash-in / cash-out that earned it.
+    commission_source = models.ForeignKey(
+        "self",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="commissions",
+        help_text=_("The deposit or withdrawal this commission was earned on."),
+    )
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
                 fields=["related_wallet", "external_reference"],
                 condition=models.Q(external_reference__isnull=False),
                 name="unique_merchant_external_reference",
-            )
+            ),
+            # A transaction can earn at most one commission.
+            models.UniqueConstraint(
+                fields=["commission_source"],
+                condition=models.Q(commission_source__isnull=False),
+                name="unique_commission_per_source",
+            ),
         ]
 
     @property
