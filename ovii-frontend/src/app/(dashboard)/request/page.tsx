@@ -21,7 +21,7 @@ const COLORS = {
 // Define the validation schema using Zod
 const requestMoneySchema = z.object({
   amount: z.coerce
-    .number({ invalid_type_error: "Please enter a valid amount." })
+    .number({ error: "Please enter a valid amount." })
     .positive({ message: "Amount must be greater than zero." }),
   note: z.string().max(100, { message: "Note must be 100 characters or less." }).optional(),
 });

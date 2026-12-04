@@ -32,6 +32,20 @@ export interface AgentProfile {
   tier: string;
   is_approved: boolean;
   created_at: string;
+  commission_rate?: string | number | null;
+  business_address?: string;
+  business_registration_number?: string;
+}
+
+export interface MerchantProfile {
+  business_name: string;
+  business_registration_number?: string;
+  website?: string;
+  api_key?: string;
+  webhook_url?: string | null;
+  return_url?: string | null;
+  is_approved: boolean;
+  created_at?: string;
 }
 
 export interface User {
@@ -58,6 +72,7 @@ export interface User {
   has_set_pin: boolean;
   verification_level: VerificationLevels;
   agent_profile?: AgentProfile;
+  merchant_profile?: MerchantProfile;
 }
 
 export interface Wallet {

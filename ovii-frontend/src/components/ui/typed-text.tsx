@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import Typed from 'typed.js';
 
 interface TypedTextProps {
-  strings: string[];
+  strings: readonly string[];
   className?: string;
   speed?: number;
   backSpeed?: number;
@@ -43,7 +43,7 @@ export default function TypedText({
     if (!typedRef.current) return;
 
     const options = {
-      strings,
+      strings: [...strings],
       typeSpeed: speed,
       backSpeed,
       loop,

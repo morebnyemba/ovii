@@ -24,7 +24,7 @@ const COLORS = {
 const sendMoneySchema = z.object({
   recipient: z.string().min(1, { message: "Recipient is required." }),
   amount: z.coerce // Coerce string from input to number for validation
-    .number({ invalid_type_error: "Please enter a valid amount." })
+    .number({ error: "Please enter a valid amount." })
     .positive({ message: "Amount must be greater than zero." }),
   pin: z.string().length(4, { message: "PIN must be 4 digits." }).regex(/^\d{4}$/, { message: "PIN must be numeric." }),
   note: z.string().max(100, { message: "Note must be 100 characters or less." }).optional(),

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FiCopy, FiRefreshCw, FiSave, FiAlertTriangle, FiLoader, FiEye, FiEyeOff } from 'react-icons/fi';
 import useSWR, { useSWRConfig } from 'swr';
@@ -28,7 +28,7 @@ export default function MerchantDashboardPage() {
   const [showApiKey, setShowApiKey] = useState(false);
 
   // Set local state from SWR data when it loads
-  useState(() => {
+  useEffect(() => {
     if (profile) {
       setWebhookUrl(profile.webhook_url || '');
       setReturnUrl(profile.return_url || '');

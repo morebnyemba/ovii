@@ -166,7 +166,13 @@ function LoginPage() {
 
       setVerificationSuccess(true);
 
-      const redirectUrl = searchParams.get('redirect');
+      // Only follow same-origin relative paths to avoid an open redirect
+      // (e.g. ?redirect=https://evil.example or //evil.example).
+      const requested = searchParams.get('redirect');
+      const redirectUrl =
+        requested && requested.startsWith('/') && !requested.startsWith('//') && !requested.startsWith('/\\')
+          ? requested
+          : null;
       if (redirectUrl) {
         setTimeout(() => router.push(redirectUrl), 1500);
         return;

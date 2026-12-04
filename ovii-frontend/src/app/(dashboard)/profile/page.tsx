@@ -212,7 +212,7 @@ export default function ProfilePage() {
                     <ProfileField icon={FiMail} label="Email Address" value={user.email} />
                     <EditProfileField label="Phone Number" name="phone_number" value={formData?.phone_number} onChange={handleInputChange} />
                     <EditProfileField label="Date of Birth" name="date_of_birth" value={formData?.date_of_birth ? new Date(formData.date_of_birth).toISOString().split('T')[0] : ''} onChange={handleInputChange} type="date" />
-                    <EditProfileField label="Gender" name="gender" value={formData?.gender} onChange={handleInputChange} />
+                    <EditProfileField label="Gender" name="gender" value={formData?.gender ?? undefined} onChange={handleInputChange} />
                     <div className="sm:col-span-2">
                       <EditProfileField label="Address" name="address_line_1" value={formData?.address_line_1} onChange={handleInputChange} />
                     </div>
