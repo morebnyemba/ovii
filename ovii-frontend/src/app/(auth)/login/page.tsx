@@ -1,5 +1,7 @@
 'use client';
 
+import { AuthShell } from '@/components/marketing/AuthShell';
+
 import { seededRandom } from '@/lib/random';
 
 import { useState, useEffect, Suspense } from 'react';
@@ -13,6 +15,7 @@ import {
   FiCheckCircle, 
   FiArrowLeft, 
   FiZap,
+  FiLock,
   FiEye,
   FiEyeOff
 } from 'react-icons/fi';
@@ -234,68 +237,17 @@ function LoginPage() {
   };
 
   return (
-    <motion.main
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.8 }}
-      className="flex min-h-screen items-center justify-center p-4 md:p-8 relative overflow-hidden"
-      style={{
-        background: `linear-gradient(135deg, ${COLORS.darkIndigo} 0%, ${COLORS.indigo} 50%, ${COLORS.mint} 100%)`,
-      }}
-    >
-      {/* Animated Background Particles */}
-      <div className="absolute inset-0 overflow-hidden">
-        {particles.map((particle) => (
-          <motion.div
-            key={particle.id}
-            className="absolute rounded-full"
-            style={{
-              width: particle.size,
-              height: particle.size,
-              left: `${particle.x}%`,
-              top: `${particle.y}%`,
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-            }}
-            animate={{
-              y: [0, -30, 0],
-              x: [0, seededRandom(particle.id, 7) * 20 - 10, 0],
-              opacity: [0, 0.8, 0],
-            }}
-            transition={{
-              duration: particle.duration,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Glow Effects */}
-      <div className="absolute inset-0">
-        <div 
-          className="absolute top-1/4 -left-10 w-72 h-72 rounded-full blur-3xl opacity-20"
-          style={{ backgroundColor: COLORS.mint }}
-        />
-        <div 
-          className="absolute bottom-1/4 -right-10 w-72 h-72 rounded-full blur-3xl opacity-20"
-          style={{ backgroundColor: COLORS.gold }}
-        />
-      </div>
-
+    <AuthShell mode="login">
       <motion.div
         initial={{ y: isMounted ? 20 : 0, opacity: isMounted ? 0 : 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-full max-w-md relative z-10"
+        className="w-full"
       >
         <motion.div
           animate={{ scale: shake ? [1, 0.98, 1.02, 1] : 1 }}
           transition={{ duration: 0.4 }}
-          className="rounded-3xl backdrop-blur-xl border border-white/10 p-8 shadow-2xl"
-          style={{ 
-            backgroundColor: 'rgba(253, 253, 253, 0.95)',
-            boxShadow: '0 25px 50px -12px rgba(26, 27, 75, 0.5)',
-          }}
+          className="rounded-3xl border border-border/70 bg-card p-6 shadow-card sm:p-8"
         >
           {/* Header Section */}
           <div className="mb-8 text-center">
@@ -317,7 +269,7 @@ function LoginPage() {
                   {verificationSuccess ? (
                     <FiCheckCircle className="text-3xl" style={{ color: COLORS.mint }} />
                   ) : (
-                    <FiZap className="text-3xl" style={{ color: COLORS.gold }} />
+                    <FiLock className="text-3xl" style={{ color: COLORS.gold }} />
                   )}
                 </div>
               </div>
@@ -669,18 +621,12 @@ function LoginPage() {
             >
               <div className="flex items-center justify-center gap-3 text-sm" style={{ color: COLORS.indigo, opacity: 0.7 }}>
                 <FiShield style={{ color: COLORS.mint }} />
-                <span>Bank-grade security encryption</span>
+                <span>Encrypted connection · we never ask for your PIN</span>
               </div>
-              <p className="mt-3 text-center text-xs" style={{ color: COLORS.indigo, opacity: 0.7 }}>
-                By continuing, you agree to our{' '}
-                <a href="#" className="underline transition-colors" style={{ color: COLORS.mint }}>Terms</a>{' '}
-                and{' '}
-                <a href="#" className="underline transition-colors" style={{ color: COLORS.mint }}>Privacy Policy</a>
-              </p>
             </motion.div>
           )}
         </motion.div>
       </motion.div>
-    </motion.main>
+    </AuthShell>
   );
 }

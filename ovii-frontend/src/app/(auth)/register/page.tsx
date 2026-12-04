@@ -1,5 +1,7 @@
 'use client';
 
+import { AuthShell } from '@/components/marketing/AuthShell';
+
 import { seededRandom } from '@/lib/random';
 
 import { useState, useEffect, Suspense } from 'react';
@@ -12,7 +14,8 @@ import {
   FiShield, 
   FiCheckCircle, 
   FiArrowLeft, 
-  FiZap, 
+  FiZap,
+  FiLock,
   FiMail,
   FiUser,
   FiEye,
@@ -282,7 +285,6 @@ function RegisterPageContent() {
             First Name
           </label>
           <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
             <div className="relative">
               <FiUser
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-lg z-10"
@@ -294,10 +296,9 @@ function RegisterPageContent() {
                 value={firstName} 
                 onChange={(e) => setFirstName(e.target.value)} 
                 required 
-                className="w-full rounded-xl border-0 bg-white/5 py-3 pl-10 pr-3 focus:outline-none focus:ring-2 backdrop-blur-sm transition duration-300"
+                className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-3 shadow-xs focus:border-ovii-gold focus:ring-ovii-gold/25 focus:ring-4 focus:outline-none transition duration-200"
                 style={{
                   color: COLORS.indigo,
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
                 }}
                 placeholder="John"
               />
@@ -309,7 +310,6 @@ function RegisterPageContent() {
             Last Name
           </label>
           <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
             <div className="relative">
               <FiUser
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-lg z-10"
@@ -321,10 +321,9 @@ function RegisterPageContent() {
                 value={lastName} 
                 onChange={(e) => setLastName(e.target.value)} 
                 required 
-                className="w-full rounded-xl border-0 bg-white/5 py-3 pl-10 pr-3 focus:outline-none focus:ring-2 backdrop-blur-sm transition duration-300"
+                className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-3 shadow-xs focus:border-ovii-gold focus:ring-ovii-gold/25 focus:ring-4 focus:outline-none transition duration-200"
                 style={{
                   color: COLORS.indigo,
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
                 }}
                 placeholder="Doe"
               />
@@ -344,7 +343,6 @@ function RegisterPageContent() {
           Mobile Number
         </label>
         <div className="relative group">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
           <div className="relative">
             <FiPhone
               className="absolute left-3 top-1/2 -translate-y-1/2 text-xl z-10"
@@ -358,10 +356,9 @@ function RegisterPageContent() {
               placeholder="+263 712 345 678" 
               maxLength={16} 
               required 
-              className="w-full rounded-xl border-0 bg-white/5 py-3 pl-10 pr-3 text-lg focus:outline-none focus:ring-2 backdrop-blur-sm transition duration-300"
+              className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-3 shadow-xs focus:border-ovii-gold focus:ring-ovii-gold/25 focus:ring-4 text-lg focus:outline-none transition duration-200"
               style={{
                 color: COLORS.indigo,
-                border: '1px solid rgba(255, 255, 255, 0.1)',
               }}
             />
           </div>
@@ -382,7 +379,6 @@ function RegisterPageContent() {
           Email (Optional)
         </label>
         <div className="relative group">
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
           <div className="relative">
             <FiMail
               className="absolute left-3 top-1/2 -translate-y-1/2 text-lg z-10"
@@ -394,10 +390,9 @@ function RegisterPageContent() {
               value={email} 
               onChange={(e) => setEmail(e.target.value)} 
               placeholder="you@example.com" 
-              className="w-full rounded-xl border-0 bg-white/5 py-3 pl-10 pr-3 focus:outline-none focus:ring-2 backdrop-blur-sm transition duration-300"
+              className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-3 shadow-xs focus:border-ovii-gold focus:ring-ovii-gold/25 focus:ring-4 focus:outline-none transition duration-200"
               style={{
                 color: COLORS.indigo,
-                border: '1px solid rgba(255, 255, 255, 0.1)',
               }}
             />
           </div>
@@ -415,7 +410,6 @@ function RegisterPageContent() {
           Referral Code (Optional)
         </label>
         <div className="relative group">
-          <div className="absolute inset-0 bg-gradient-to-r from-yellow-500 to-orange-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
           <div className="relative">
             <FiGift
               className="absolute left-3 top-1/2 -translate-y-1/2 text-lg z-10"
@@ -428,10 +422,9 @@ function RegisterPageContent() {
               onChange={(e) => setReferralCode(sanitizeReferralCode(e.target.value))} 
               placeholder="Enter referral code" 
               maxLength={REFERRAL_CODE_MAX_LENGTH}
-              className="w-full rounded-xl border-0 bg-white/5 py-3 pl-10 pr-3 focus:outline-none focus:ring-2 backdrop-blur-sm transition duration-300 uppercase"
+              className="w-full rounded-xl border border-input bg-card py-3 pl-10 pr-3 shadow-xs focus:border-ovii-gold focus:ring-ovii-gold/25 focus:ring-4 focus:outline-none transition duration-200 uppercase"
               style={{
                 color: COLORS.indigo,
-                border: '1px solid rgba(255, 255, 255, 0.1)',
               }}
             />
           </div>
@@ -473,10 +466,9 @@ function RegisterPageContent() {
         <button
           type="submit"
           disabled={loading}
-          className="group relative w-full overflow-hidden rounded-xl bg-gradient-to-r from-blue-500 to-cyan-500 py-4 text-lg font-semibold text-white shadow-lg transition-all hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:opacity-80 disabled:cursor-not-allowed"
+          className="group relative w-full overflow-hidden rounded-2xl bg-ovii-gold py-4 text-lg font-semibold text-ovii-indigo shadow-sm transition-all hover:shadow-glow-gold focus:outline-none focus-visible:ring-4 focus-visible:ring-ovii-gold/40 disabled:opacity-70 disabled:cursor-not-allowed"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-cyan-600 opacity-0 transition-opacity group-hover:opacity-100"></div>
-          <div className="relative flex items-center justify-center gap-3">
+                    <div className="relative flex items-center justify-center gap-3">
             {loading ? (
               <>
                 <FiLoader className="animate-spin" />
@@ -542,7 +534,6 @@ function RegisterPageContent() {
             Verification Code
           </label>
           <div className="relative group">
-            <div className="absolute inset-0 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-xl blur opacity-25 group-hover:opacity-50 transition duration-300"></div>
             <div className="relative flex items-center">
               <input
                 id="otp"
@@ -555,7 +546,6 @@ function RegisterPageContent() {
                 className="w-full rounded-xl border-0 bg-white/5 py-4 px-4 text-center text-2xl tracking-widest focus:outline-none focus:ring-2 backdrop-blur-sm"
                 style={{
                   color: COLORS.indigo,
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
                   letterSpacing: '0.5em',
                 }}
               />
@@ -680,68 +670,17 @@ function RegisterPageContent() {
   );
 
   return (
-    <motion.main
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.8 }}
-      className="flex min-h-screen items-center justify-center p-4 md:p-8 relative overflow-hidden"
-      style={{
-        background: `linear-gradient(135deg, ${COLORS.darkIndigo} 0%, ${COLORS.indigo} 50%, ${COLORS.mint} 100%)`,
-      }}
-    >
-      {/* Animated Background Particles */}
-      <div className="absolute inset-0 overflow-hidden">
-        {particles.map((particle) => (
-          <motion.div
-            key={particle.id}
-            className="absolute rounded-full"
-            style={{
-              width: particle.size,
-              height: particle.size,
-              left: `${particle.x}%`,
-              top: `${particle.y}%`,
-              backgroundColor: 'rgba(255, 255, 255, 0.1)',
-            }}
-            animate={{
-              y: [0, -30, 0],
-              x: [0, seededRandom(particle.id, 7) * 20 - 10, 0],
-              opacity: [0, 0.8, 0],
-            }}
-            transition={{
-              duration: particle.duration,
-              repeat: Infinity,
-              ease: "easeInOut",
-            }}
-          />
-        ))}
-      </div>
-
-      {/* Glow Effects */}
-      <div className="absolute inset-0">
-        <div 
-          className="absolute top-1/4 -left-10 w-72 h-72 rounded-full blur-3xl opacity-20"
-          style={{ backgroundColor: COLORS.mint }}
-        />
-        <div 
-          className="absolute bottom-1/4 -right-10 w-72 h-72 rounded-full blur-3xl opacity-20"
-          style={{ backgroundColor: COLORS.gold }}
-        />
-      </div>
-
+    <AuthShell mode="register">
       <motion.div
         initial={{ y: isMounted ? 20 : 0, opacity: isMounted ? 0 : 1 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.6, ease: 'easeOut' }}
-        className="w-full max-w-md relative z-10"
+        className="w-full"
       >
         <motion.div
           animate={{ scale: shake ? [1, 0.98, 1.02, 1] : 1 }}
           transition={{ duration: 0.4 }}
-          className="rounded-3xl backdrop-blur-xl border border-white/10 p-8 shadow-2xl"
-          style={{ 
-            backgroundColor: 'rgba(253, 253, 253, 0.95)',
-            boxShadow: '0 25px 50px -12px rgba(26, 27, 75, 0.5)',
-          }}
+          className="rounded-3xl border border-border/70 bg-card p-6 shadow-card sm:p-8"
         >
           {/* Header Section */}
           <div className="mb-8 text-center">
@@ -763,7 +702,7 @@ function RegisterPageContent() {
                   {verificationSuccess ? (
                     <FiCheckCircle className="text-3xl" style={{ color: COLORS.mint }} />
                   ) : (
-                    <FiZap className="text-3xl" style={{ color: COLORS.gold }} />
+                    <FiLock className="text-3xl" style={{ color: COLORS.gold }} />
                   )}
                 </div>
               </div>
@@ -863,7 +802,7 @@ function RegisterPageContent() {
             >
               <div className="flex items-center justify-center gap-3 text-sm" style={{ color: COLORS.indigo, opacity: 0.7 }}>
                 <FiShield style={{ color: COLORS.mint }} />
-                <span>Bank-grade security encryption</span>
+                <span>Encrypted connection · we never ask for your PIN</span>
               </div>
               <p className="mt-3 text-center text-sm" style={{ color: COLORS.indigo, opacity: 0.7 }}>
                 Already have an account?{' '}
@@ -879,7 +818,7 @@ function RegisterPageContent() {
           )}
         </motion.div>
       </motion.div>
-    </motion.main>
+    </AuthShell>
   );
 }
 
