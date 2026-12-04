@@ -34,40 +34,19 @@ Open ports 80 and 443 to the internet. Restrict port 81 (the proxy admin) to you
 git clone https://github.com/morebnyemba/ovii.git && cd ovii
 ```
 
-```bash
-cp .env.example .env
-```
-
-Generate the secrets and paste them into `.env`:
+Generate `.env`. This creates it from `.env.example`, generates the Django secret key, the database password (set in both `DATABASE_PASSWORD` and `POSTGRES_PASSWORD`) and the WhatsApp verify token, sets every oviira.com URL, and locks the file to `600`:
 
 ```bash
-python3 -c "import secrets; print('DJANGO_SECRET_KEY=' + secrets.token_urlsafe(64))"
+./scripts/init-env.sh oviira.com
 ```
+
+It is safe to re-run: secrets that are already set are never replaced, and an existing `.env` is backed up first. At the end it lists the credentials only you can provide (WhatsApp, SMTP, Paynow, EcoCash, the payout phone). Add them:
 
 ```bash
-python3 -c "import secrets; print('DB password: ' + secrets.token_urlsafe(32))"
+nano .env
 ```
 
-```bash
-python3 -c "import secrets; print('WHATSAPP_WEBHOOK_VERIFY_TOKEN=' + secrets.token_urlsafe(32))"
-```
-
-In `.env` make sure that:
-
-- `DJANGO_DEBUG=False` and `DJANGO_SECURE_SSL_REDIRECT=True`
-- `OVII_DOMAIN=oviira.com`
-- **`ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS` are not set** (or are commented out), so they default from `OVII_DOMAIN`. An old value such as `https://ovii.it.com` here will break login.
-- `DATABASE_PASSWORD` and `POSTGRES_PASSWORD` are the **same** new password, and `DATABASE_NAME`/`USER` match `POSTGRES_DB`/`USER`
-- `NEXT_PUBLIC_API_URL=https://api.oviira.com/api`
-- `NEXT_PUBLIC_WEBSOCKET_URL=wss://api.oviira.com/ws/wallet/`
-- WhatsApp, Paynow, EcoCash and SMTP credentials are filled in
-- `AGENT_DEFAULT_COMMISSION_RATE` is set if agents without a tier should earn commission
-
-Lock the file down:
-
-```bash
-chmod 600 .env
-```
+Optionally, set `AGENT_DEFAULT_COMMISSION_RATE` if agents without a tier should earn commission.
 
 ## 3. Build and start
 
