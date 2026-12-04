@@ -45,6 +45,22 @@ export function describeTransaction(tx: Transaction, myPhone?: string): TxDescri
     };
   }
 
+  // Agent cash-in / cash-out are currently recorded as transfers; recognise them
+  // by the description the backend writes so they read naturally.
+  if (type === 'Transfer' && description.startsWith('Agent cash-in for')) {
+    return {
+      title: outgoing ? `Cash in for ${tx.receiver ?? 'customer'}` : `Cash in via agent`,
+      counterparty, direction: outgoing ? 'out' : 'in', status, movedMoney: status === 'completed',
+    };
+  }
+  if (type === 'Transfer' && description.startsWith('Customer cash-out to agent')) {
+    const code = description.replace('Customer cash-out to agent', '').trim();
+    return {
+      title: outgoing ? `Cash out at ${code || 'agent'}` : `Cash out by ${tx.sender ?? 'customer'}`,
+      counterparty, direction: outgoing ? 'out' : 'in', status, movedMoney: status === 'completed',
+    };
+  }
+
   if (type === 'Payment' && tx.status === 'PENDING' && outgoing) {
     return { title: `Payment requested by ${tx.receiver ?? 'merchant'}`, counterparty: tx.receiver, direction: 'out', status, movedMoney: false };
   }

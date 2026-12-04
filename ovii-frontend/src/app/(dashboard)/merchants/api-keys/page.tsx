@@ -42,7 +42,7 @@ function Developers({ apiKey, onRotated }: { apiKey: string; onRotated: () => vo
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [rotating, setRotating] = useState(false);
-  const [tab, setTab] = useState<'curl' | 'node' | 'python'>('curl');
+  const [tab, setTab] = useState<'node' | 'python'>('node');
 
   const masked = `${apiKey.slice(0, 8)}${'•'.repeat(20)}${apiKey.slice(-4)}`;
 

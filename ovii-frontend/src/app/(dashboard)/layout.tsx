@@ -17,7 +17,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [drawerOpen, setDrawerOpen] = useState(false);
   const router = useRouter();
   const pathname = usePathname() ?? '';
-  const { logout, user } = useUserStore();
+  const { logout, user, wallet, isAuthenticated, _hasHydrated, fetchWallet } = useUserStore();
+
+  // Every screen shows balances, so make sure the wallet is loaded once per session.
+  useEffect(() => {
+    if (_hasHydrated && isAuthenticated && !wallet) fetchWallet();
+  }, [_hasHydrated, isAuthenticated, wallet, fetchWallet]);
 
   // Close the drawer with Escape and lock background scroll while it is open.
   useEffect(() => {
