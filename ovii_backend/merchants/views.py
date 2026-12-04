@@ -4,6 +4,8 @@ Date: 2024-05-21
 Description: Defines API views for the merchants app.
 """
 
+from django.db import IntegrityError, transaction as db_transaction
+from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -79,32 +81,66 @@ class RegenerateAPIKeyView(APIView):
 class MerchantRequestPaymentView(generics.CreateAPIView):
     """
     API view for a merchant to request a payment from a customer.
-    This endpoint is authenticated via the merchant's API key.
+    Authenticated with the merchant's API key (`Authorization: Api-Key <key>`).
+
+    Creates a PENDING PAYMENT owned by the customer, with the merchant's wallet
+    as the related wallet. No money moves until the customer approves it with
+    their PIN (see wallets.ApproveMerchantPaymentView).
+
+    Idempotent: sending the same `external_reference_id` again returns the
+    original request (HTTP 200) instead of creating a second charge.
     """
 
     serializer_class = MerchantPaymentRequestSerializer
     permission_classes = [IsApprovedMerchantAPI]
 
-    def perform_create(self, serializer):
-        """
-        Creates a PENDING transaction owned by the customer, with the
-        merchant's wallet as the related_wallet.
-        """
-        from wallets.models import Transaction, Wallet
+    def create(self, request, *args, **kwargs):
         from users.models import OviiUser
 
-        merchant_wallet = self.request.user.wallet
-        customer_phone = serializer.validated_data["customer_phone_number"]
-        customer = OviiUser.objects.get(phone_number=customer_phone)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
-        # The transaction is created on behalf of the customer, so their
-        # wallet is the primary wallet for this PENDING transaction.
-        serializer.save(
-            wallet=customer.wallet,
-            related_wallet=merchant_wallet,
-            status=Transaction.Status.PENDING,
-            transaction_type=Transaction.TransactionType.PAYMENT,
+        merchant_wallet = request.user.wallet
+        external_ref = (data.get("external_reference_id") or "").strip() or None
+
+        if external_ref:
+            existing = Transaction.objects.filter(
+                related_wallet=merchant_wallet, external_reference=external_ref
+            ).first()
+            if existing:
+                return Response(TransactionSerializer(existing).data, status=status.HTTP_200_OK)
+
+        customer = OviiUser.objects.select_related("wallet").get(
+            phone_number=data["customer_phone_number"]
         )
+        if customer.pk == request.user.pk:
+            return Response(
+                {"customer_phone_number": ["You cannot request a payment from yourself."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            with db_transaction.atomic():
+                tx = Transaction.objects.create(
+                    wallet=customer.wallet,
+                    related_wallet=merchant_wallet,
+                    amount=data["amount"],
+                    description=data.get("description", ""),
+                    status=Transaction.Status.PENDING,
+                    transaction_type=Transaction.TransactionType.PAYMENT,
+                    external_reference=external_ref,
+                )
+        except IntegrityError:
+            # A concurrent request with the same reference won the race.
+            existing = Transaction.objects.filter(
+                related_wallet=merchant_wallet, external_reference=external_ref
+            ).first()
+            if existing:
+                return Response(TransactionSerializer(existing).data, status=status.HTTP_200_OK)
+            raise
+
+        return Response(TransactionSerializer(tx).data, status=status.HTTP_201_CREATED)
 
 
 class MerchantTransactionHistoryView(generics.ListAPIView):
@@ -120,6 +156,8 @@ class MerchantTransactionHistoryView(generics.ListAPIView):
         Returns the transactions where the merchant is either the sender or the receiver.
         """
         user = self.request.user
-        return Transaction.objects.filter(
-            models.Q(wallet__user=user) | models.Q(related_wallet__user=user)
-        ).order_by("-timestamp")
+        return (
+            Transaction.objects.filter(Q(wallet__user=user) | Q(related_wallet__user=user))
+            .select_related("wallet__user", "related_wallet__user")
+            .order_by("-timestamp")
+        )

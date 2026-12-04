@@ -216,6 +216,25 @@ class Transaction(models.Model):
         help_text=_("The original transaction this compensation reverses."),
     )
 
+    # Merchant-supplied reference (e.g. their order ID) for API payment requests.
+    # Unique per merchant wallet so a retried request never creates a duplicate charge.
+    external_reference = models.CharField(
+        _("external reference"),
+        max_length=100,
+        null=True,
+        blank=True,
+        help_text=_("Merchant's own reference for an API payment request (idempotency key)."),
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["related_wallet", "external_reference"],
+                condition=models.Q(external_reference__isnull=False),
+                name="unique_merchant_external_reference",
+            )
+        ]
+
     @property
     def is_compensation(self) -> bool:
         return self.transaction_type == self.TransactionType.COMPENSATION

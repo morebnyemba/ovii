@@ -4,6 +4,11 @@ Date: 2024-05-21
 Description: Defines Celery tasks for the merchants app, like sending webhooks.
 """
 
+import hashlib
+import hmac
+import json
+import time
+
 import requests
 from celery import shared_task
 from wallets.models import Transaction
@@ -36,9 +41,26 @@ def send_payment_webhook(self, transaction_id: int):
             return "No webhook URL configured. Task finished."
 
         payload = TransactionSerializer(transaction).data
-        headers = {"Content-Type": "application/json"}
+        body = json.dumps(payload, separators=(",", ":"), default=str).encode()
+        timestamp = str(int(time.time()))
+        # HMAC-SHA256 over "<timestamp>.<raw body>", keyed with the merchant's API
+        # key, so merchants can verify the webhook came from Ovii and reject replays.
+        signature = hmac.new(
+            str(merchant_profile.api_key).encode(),
+            f"{timestamp}.".encode() + body,
+            hashlib.sha256,
+        ).hexdigest()
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": "Ovii-Webhooks/1.0",
+            "X-Ovii-Event": "payment.completed",
+            "X-Ovii-Timestamp": timestamp,
+            "X-Ovii-Signature": f"sha256={signature}",
+        }
 
-        response = requests.post(merchant_profile.webhook_url, json=payload, timeout=10)
+        response = requests.post(
+            merchant_profile.webhook_url, data=body, headers=headers, timeout=10
+        )
         response.raise_for_status()  # Raise an exception for 4xx or 5xx status codes
 
         logger.info(

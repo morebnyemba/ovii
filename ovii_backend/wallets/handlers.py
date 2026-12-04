@@ -248,8 +248,16 @@ def handle_transaction_completed(sender, **kwargs):
 
     # --- Webhook for Merchant Payments ---
     # If the transaction is a payment and the receiver is a merchant, trigger a webhook.
-    if tx_type == Transaction.TransactionType.PAYMENT:
-        if hasattr(receiver_user, "merchant_profile") and receiver_user:
+    if tx_type == Transaction.TransactionType.PAYMENT and receiver_user:
+        # Real-time updates so both dashboards refresh immediately.
+        payee = getattr(getattr(receiver_user, "merchant_profile", None), "business_name", None) or (
+            receiver_user.get_full_name() or str(receiver_user.phone_number)
+        )
+        payer = sender_user.get_full_name() or str(sender_user.phone_number)
+        send_realtime_notification.delay(sender_user.id, f"You paid {amount} {currency} to {payee}.")
+        send_realtime_notification.delay(receiver_user.id, f"You received a payment of {amount} {currency} from {payer}.")
+
+        if hasattr(receiver_user, "merchant_profile"):
             send_payment_webhook.delay(transaction.id)
             
             # Send WhatsApp template notifications for merchant payments

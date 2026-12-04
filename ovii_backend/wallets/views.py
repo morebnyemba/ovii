@@ -1,4 +1,5 @@
 from decimal import Decimal, InvalidOperation
+from django.db import transaction as db_transaction
 from django.db.models import Q
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
@@ -10,6 +11,8 @@ from .serializers import (
     TransactionSerializer,
     TransactionCreateSerializer,
     ApproveMerchantPaymentSerializer,
+    PaymentRequestSerializer,
+    is_approved_merchant,
 )
 from .permissions import IsMobileVerifiedOrHigher
 from .services import (
@@ -46,6 +49,20 @@ class GetTransactionChargeView(APIView):
                 {"detail": "Invalid amount."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+        # If the recipient is known and is an approved merchant, the transfer
+        # endpoint will record a PAYMENT, so quote the PAYMENT charge.
+        destination = request.query_params.get("destination_phone_number")
+        if destination and transaction_type.upper() == Transaction.TransactionType.TRANSFER:
+            from users.models import OviiUser
+
+            dest_user = (
+                OviiUser.objects.filter(phone_number=destination)
+                .select_related("merchant_profile")
+                .first()
+            )
+            if dest_user and is_approved_merchant(dest_user):
+                transaction_type = Transaction.TransactionType.PAYMENT
 
         charge = get_transaction_charge(
             transaction_type, request.user.role, amount
@@ -153,51 +170,113 @@ class CompensationTransactionView(APIView):
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
-class ApproveMerchantPaymentView(APIView):
+def _pending_payment_queryset(user):
+    """Pending merchant payment requests addressed to `user`."""
+    return Transaction.objects.filter(
+        wallet=user.wallet,
+        status=Transaction.Status.PENDING,
+        transaction_type=Transaction.TransactionType.PAYMENT,
+    )
+
+
+def _not_found():
+    return Response(
+        {"detail": "Pending payment not found or you do not have permission to act on it."},
+        status=status.HTTP_404_NOT_FOUND,
+    )
+
+
+class PaymentRequestListView(generics.ListAPIView):
     """
-    API view for a customer to approve a pending merchant payment.
+    Lists the merchant payment requests waiting for the authenticated
+    customer's approval, newest first.
     """
 
-    serializer_class = ApproveMerchantPaymentSerializer
+    serializer_class = PaymentRequestSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            _pending_payment_queryset(self.request.user)
+            .select_related("related_wallet__user__merchant_profile", "wallet__user")
+            .order_by("-timestamp")
+        )
+
+
+class ApproveMerchantPaymentView(APIView):
+    """
+    API view for a customer to approve a pending merchant payment with their PIN.
+
+    The pending request is row-locked for the whole operation, so two
+    simultaneous approvals (double tap, retried request) can never pay twice:
+    the second one waits, then finds the request no longer pending.
+    """
+
     permission_classes = [IsAuthenticated, IsMobileVerifiedOrHigher]
 
     def post(self, request, transaction_id, *args, **kwargs):
-        try:
-            pending_tx = Transaction.objects.get(
-                id=transaction_id,
-                wallet=request.user.wallet,  # Ensure the 11 owns this transaction
-                status=Transaction.Status.PENDING,
-                transaction_type=Transaction.TransactionType.PAYMENT,
-            )
-        except Transaction.DoesNotExist:
-            return Response(
-                {
-                    "detail": "Pending payment not found or you do not have permission to approve it."
-                },
-                status=status.HTTP_404_NOT_FOUND,
-            )
-
-        serializer = self.get_serializer(data=request.data)
+        # Validate the PIN before touching any rows.
+        serializer = ApproveMerchantPaymentSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
 
         try:
-            # The create_transaction service will handle the fund transfer and send notifications.
-            # We mark the original pending transaction as failed to avoid confusion.
-            completed_tx = create_transaction(
-                sender_wallet=pending_tx.wallet,
-                receiver_wallet=pending_tx.related_wallet,
-                amount=pending_tx.amount,
-                transaction_type=Transaction.TransactionType.PAYMENT,
-                description=pending_tx.description,
-            )
-            pending_tx.status = (
-                Transaction.Status.FAILED
-            )  # Mark original request as obsolete
-            pending_tx.description = f"Superseded by transaction {completed_tx.id}"
-            pending_tx.save()
-            return Response(
-                {"detail": "Payment approved and completed successfully."},
-                status=status.HTTP_200_OK,
-            )
+            with db_transaction.atomic():
+                try:
+                    pending_tx = (
+                        _pending_payment_queryset(request.user)
+                        .select_for_update()
+                        .get(id=transaction_id)
+                    )
+                except Transaction.DoesNotExist:
+                    return _not_found()
+
+                # Moves the money atomically; raises (and rolls back this whole
+                # block, leaving the request PENDING) on insufficient funds or limits.
+                completed_tx = create_transaction(
+                    sender_wallet=pending_tx.wallet,
+                    receiver_wallet=pending_tx.related_wallet,
+                    amount=pending_tx.amount,
+                    transaction_type=Transaction.TransactionType.PAYMENT,
+                    description=pending_tx.description,
+                )
+                # Close the request. It is kept (never deleted) for the audit trail.
+                pending_tx.status = Transaction.Status.FAILED
+                pending_tx.description = (
+                    f"Approved - settled by {completed_tx.transaction_reference}"
+                )[:255]
+                pending_tx.save()
         except (TransactionError, TransactionLimitExceededError) as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(
+            {
+                "detail": "Payment approved and completed successfully.",
+                "transaction": TransactionSerializer(completed_tx).data,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeclineMerchantPaymentView(APIView):
+    """API view for a customer to decline a pending merchant payment request."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, transaction_id, *args, **kwargs):
+        with db_transaction.atomic():
+            try:
+                pending_tx = (
+                    _pending_payment_queryset(request.user)
+                    .select_for_update()
+                    .get(id=transaction_id)
+                )
+            except Transaction.DoesNotExist:
+                return _not_found()
+            pending_tx.status = Transaction.Status.FAILED
+            pending_tx.description = (
+                f"Declined by customer - {pending_tx.description}".rstrip(" -")
+            )[:255]
+            pending_tx.save()
+        return Response({"detail": "Payment request declined."}, status=status.HTTP_200_OK)

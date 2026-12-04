@@ -10,6 +10,8 @@ from .views import (
     TransactionHistoryView,
     CreateTransactionView,
     ApproveMerchantPaymentView,
+    DeclineMerchantPaymentView,
+    PaymentRequestListView,
     GetTransactionChargeView,
     CompensationTransactionView,
 )
@@ -23,6 +25,12 @@ urlpatterns = [
         ApproveMerchantPaymentView.as_view(),
         name="approve-merchant-payment",
     ),
+    path(
+        "transactions/<int:transaction_id>/decline-payment/",
+        DeclineMerchantPaymentView.as_view(),
+        name="decline-merchant-payment",
+    ),
+    path("payment-requests/", PaymentRequestListView.as_view(), name="payment-requests"),
     path(
         "get-charge/",
         GetTransactionChargeView.as_view(),
