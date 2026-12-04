@@ -1,455 +1,192 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence } from 'framer-motion';
-import {
-  FiBriefcase, FiMapPin, FiFileText, FiUpload, FiLoader, FiAlertCircle,
-  FiArrowLeft, FiArrowRight, FiCheckCircle, FiUser, FiMail, FiPhone
-} from 'react-icons/fi';
+import { AnimatePresence, motion } from 'framer-motion';
+import { AlertTriangle, ArrowLeft, ArrowRight, Building2, Check, FileUp, FileText, MapPin, UserRound, X } from 'lucide-react';
 import api from '@/lib/api';
+import { getErrorMessage } from '@/lib/errors';
 import { useUserStore } from '@/lib/store/useUserStore';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Logo } from '@/components/layout/Logo';
+import { cn } from '@/lib/utils';
 
-// Define colors for consistent theming
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
-};
+type Field = 'business_name' | 'location' | 'business_address' | 'business_registration_number';
+const STEPS = ['Business', 'Documents'];
+const MAX_BYTES = 5 * 1024 * 1024;
+const ACCEPT = 'application/pdf,image/jpeg,image/png';
 
-// --- Step Components ---
-interface StepProps {
-  formData: any;
-  handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
-  handleFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  errors: any;
-  setErrors: React.Dispatch<React.SetStateAction<any>>;
+function FilePicker({ label, hint, file, onChange }: { label: string; hint: string; file: File | null; onChange: (f: File | null) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div>
+      <p className="text-sm font-medium">{label} <span className="font-normal text-muted-foreground">(optional)</span></p>
+      <input
+        ref={ref}
+        type="file"
+        accept={ACCEPT}
+        className="sr-only"
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          if (f && f.size > MAX_BYTES) {
+            setErr('File is over 5 MB.');
+            return;
+          }
+          setErr(null);
+          onChange(f);
+        }}
+      />
+      {file ? (
+        <div className="mt-2 flex items-center gap-3 rounded-2xl border border-border bg-secondary/60 p-3">
+          <FileText className="size-5 text-ovii-indigo" />
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{file.name}</span>
+          <button type="button" onClick={() => onChange(null)} className="rounded-lg p-1 text-muted-foreground hover:bg-card" aria-label={`Remove ${label}`}>
+            <X className="size-4" />
+          </button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => ref.current?.click()} className="mt-2 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-border p-4 text-left transition-colors hover:border-ovii-gold/60 hover:bg-secondary/50">
+          <FileUp className="size-5 text-muted-foreground" />
+          <span>
+            <span className="block text-sm font-semibold">Choose file</span>
+            <span className="block text-xs text-muted-foreground">{hint}</span>
+          </span>
+        </button>
+      )}
+      {err && <p className="mt-1 text-xs font-medium text-destructive">{err}</p>}
+    </div>
+  );
 }
 
-const Step1PersonalDetails: React.FC<StepProps> = ({ formData, handleChange, errors }) => (
-  <motion.div
-    initial={{ opacity: 0, x: 50 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -50 }}
-    transition={{ duration: 0.3 }}
-    className="space-y-6"
-  >
-    <h2 className="text-2xl font-bold" style={{ color: COLORS.indigo }}>Your Details</h2>
-    <p className="text-gray-600">Tell us a bit about yourself.</p>
-
-    <div>
-      <label htmlFor="first_name" className="block text-sm font-medium text-gray-700">First Name</label>
-      <input
-        type="text"
-        name="first_name"
-        id="first_name"
-        value={formData.first_name}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-        required
-      />
-      {errors.first_name && <p className="mt-1 text-sm text-red-600">{errors.first_name}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="last_name" className="block text-sm font-medium text-gray-700">Last Name</label>
-      <input
-        type="text"
-        name="last_name"
-        id="last_name"
-        value={formData.last_name}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-        required
-      />
-      {errors.last_name && <p className="mt-1 text-sm text-red-600">{errors.last_name}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email Address</label>
-      <input
-        type="email"
-        name="email"
-        id="email"
-        value={formData.email}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-        required
-      />
-      {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="phone_number" className="block text-sm font-medium text-gray-700">Phone Number</label>
-      <input
-        type="tel"
-        name="phone_number"
-        id="phone_number"
-        value={formData.phone_number}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-        required
-      />
-      {errors.phone_number && <p className="mt-1 text-sm text-red-600">{errors.phone_number}</p>}
-    </div>
-  </motion.div>
-);
-
-const Step2BusinessDetails: React.FC<StepProps> = ({ formData, handleChange, errors }) => (
-  <motion.div
-    initial={{ opacity: 0, x: 50 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -50 }}
-    transition={{ duration: 0.3 }}
-    className="space-y-6"
-  >
-    <h2 className="text-2xl font-bold" style={{ color: COLORS.indigo }}>Business Information</h2>
-    <p className="text-gray-600">Details about your business operation.</p>
-
-    <div>
-      <label htmlFor="business_name" className="block text-sm font-medium text-gray-700">Business Name</label>
-      <input
-        type="text"
-        name="business_name"
-        id="business_name"
-        value={formData.business_name}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-        required
-      />
-      {errors.business_name && <p className="mt-1 text-sm text-red-600">{errors.business_name}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="location" className="block text-sm font-medium text-gray-700">Location</label>
-      <input
-        type="text"
-        name="location"
-        id="location"
-        value={formData.location}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-        required
-      />
-      {errors.location && <p className="mt-1 text-sm text-red-600">{errors.location}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="business_address" className="block text-sm font-medium text-gray-700">Business Address</label>
-      <input
-        type="text"
-        name="business_address"
-        id="business_address"
-        value={formData.business_address}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-      />
-      {errors.business_address && <p className="mt-1 text-sm text-red-600">{errors.business_address}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="business_registration_number" className="block text-sm font-medium text-gray-700">Business Registration Number</label>
-      <input
-        type="text"
-        name="business_registration_number"
-        id="business_registration_number"
-        value={formData.business_registration_number}
-        onChange={handleChange}
-        className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-      />
-      {errors.business_registration_number && <p className="mt-1 text-sm text-red-600">{errors.business_registration_number}</p>}
-    </div>
-  </motion.div>
-);
-
-const Step3DocumentUpload: React.FC<StepProps> = ({ handleFileChange, errors, formData }) => (
-  <motion.div
-    initial={{ opacity: 0, x: 50 }}
-    animate={{ opacity: 1, x: 0 }}
-    exit={{ opacity: 0, x: -50 }}
-    transition={{ duration: 0.3 }}
-    className="space-y-6"
-  >
-    <h2 className="text-2xl font-bold" style={{ color: COLORS.indigo }}>Documents</h2>
-    <p className="text-gray-600">Upload required documents for verification.</p>
-
-    <div>
-      <label htmlFor="business_registration_document" className="block text-sm font-medium text-gray-700">Business Registration Document</label>
-      <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
-        <div className="space-y-1 text-center">
-          <FiUpload className="mx-auto h-12 w-12 text-gray-400" />
-          <div className="flex text-sm text-gray-600">
-            <label
-              htmlFor="business_registration_document_input"
-              className="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-indigo-500"
-            >
-              <span>Upload a file</span>
-              <input id="business_registration_document_input" name="business_registration_document" type="file" className="sr-only" onChange={handleFileChange} />
-            </label>
-            <p className="pl-1">or drag and drop</p>
-          </div>
-          <p className="text-xs text-gray-500">PNG, JPG, PDF up to 10MB</p>
-          {formData.businessRegistrationDocument && <p className="text-sm text-gray-500">{formData.businessRegistrationDocument.name}</p>}
-        </div>
-      </div>
-      {errors.business_registration_document && <p className="mt-1 text-sm text-red-600">{errors.business_registration_document}</p>}
-    </div>
-
-    <div>
-      <label htmlFor="proof_of_address_document" className="block text-sm font-medium text-gray-700">Proof of Address Document</label>
-      <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-md">
-        <div className="space-y-1 text-center">
-          <FiUpload className="mx-auto h-12 w-12 text-gray-400" />
-          <div className="flex text-sm text-gray-600">
-            <label
-              htmlFor="proof_of_address_document_input"
-              className="relative cursor-pointer bg-white rounded-md font-medium text-indigo-600 hover:text-indigo-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-indigo-500"
-            >
-              <span>Upload a file</span>
-              <input id="proof_of_address_document_input" name="proof_of_address_document" type="file" className="sr-only" onChange={handleFileChange} />
-            </label>
-            <p className="pl-1">or drag and drop</p>
-          </div>
-          <p className="text-xs text-gray-500">PNG, JPG, PDF up to 10MB</p>
-          {formData.proofOfAddressDocument && <p className="text-sm text-gray-500">{formData.proofOfAddressDocument.name}</p>}
-        </div>
-      </div>
-      {errors.proof_of_address_document && <p className="mt-1 text-sm text-red-600">{errors.proof_of_address_document}</p>}
-    </div>
-  </motion.div>
-);
-
-// --- Main Component ---
-export default function BecomeAgentPage() {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState({
-    first_name: '',
-    last_name: '',
-    email: '',
-    phone_number: '',
-    business_name: '',
-    location: '',
-    business_address: '',
-    business_registration_number: '',
-  });
-  const [businessRegistrationDocument, setBusinessRegistrationDocument] = useState<File | null>(null);
-  const [proofOfAddressDocument, setProofOfAddressDocument] = useState<File | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [errors, setErrors] = useState<any>({});
+export default function AgentApplyPage() {
   const router = useRouter();
-  const { user, isAuthenticated } = useUserStore();
+  const { user, isAuthenticated, _hasHydrated, fetchUser } = useUserStore();
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<Record<Field, string>>({ business_name: '', location: '', business_address: '', business_registration_number: '' });
+  const [regDoc, setRegDoc] = useState<File | null>(null);
+  const [addressDoc, setAddressDoc] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
+  // Wait for the persisted session to load before deciding the user is signed out.
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/login?redirect=/become-an-agent/apply');
-    }
-  }, [isAuthenticated, router]);
+    if (_hasHydrated && !isAuthenticated) router.replace('/login?redirect=/become-an-agent/apply');
+  }, [_hasHydrated, isAuthenticated, router]);
 
-  const steps = [
-    { name: 'Personal Details', component: Step1PersonalDetails },
-    { name: 'Business Details', component: Step2BusinessDetails },
-    { name: 'Document Upload', component: Step3DocumentUpload },
-  ];
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: null }); // Clear error on change
+  const set = (k: Field) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm((f) => ({ ...f, [k]: e.target.value }));
+    setErrors((x) => ({ ...x, [k]: undefined }));
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.name === 'business_registration_document') {
-      setBusinessRegistrationDocument(e.target.files ? e.target.files[0] : null);
-    } else if (e.target.name === 'proof_of_address_document') {
-      setProofOfAddressDocument(e.target.files ? e.target.files[0] : null);
-    }
-    setErrors({ ...errors, [e.target.name]: null }); // Clear error on change
-  };
-
-  const validateStep = () => {
-    let newErrors: any = {};
-    let isValid = true;
-
-    switch (currentStep) {
-      case 0: // Personal Details
-        if (!formData.first_name) newErrors.first_name = 'First Name is required.';
-        if (!formData.last_name) newErrors.last_name = 'Last Name is required.';
-        if (!formData.email) newErrors.email = 'Email is required.';
-        if (!formData.phone_number) newErrors.phone_number = 'Phone Number is required.';
-        break;
-      case 1: // Business Details
-        if (!formData.business_name) newErrors.business_name = 'Business Name is required.';
-        if (!formData.location) newErrors.location = 'Location is required.';
-        break;
-      case 2: // Document Upload
-        // Optional for now, but can be made required
-        break;
-    }
-
-    setErrors(newErrors);
-    isValid = Object.keys(newErrors).length === 0;
-    return isValid;
-  };
-
-  const handleNext = () => {
-    if (validateStep()) {
-      setCurrentStep((prev) => prev + 1);
-    }
-  };
-
-  const handlePrevious = () => {
-    setCurrentStep((prev) => prev - 1);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const next = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validateStep()) return;
+    const errs: typeof errors = {};
+    if (form.business_name.trim().length < 2) errs.business_name = 'Enter your business or shop name.';
+    if (!form.location.trim()) errs.location = 'Enter the town or area you operate in.';
+    setErrors(errs);
+    if (!Object.keys(errs).length) setStep(1);
+  };
 
+  const submit = async () => {
     setLoading(true);
-    setErrors({});
-
+    setSubmitError(null);
     const data = new FormData();
-    // Append all form data
-    Object.keys(formData).forEach(key => {
-      data.append(key, (formData as any)[key]);
-    });
-    if (businessRegistrationDocument) {
-      data.append('business_registration_document', businessRegistrationDocument);
-    }
-    if (proofOfAddressDocument) {
-      data.append('proof_of_address_document', proofOfAddressDocument);
-    }
-
+    Object.entries(form).forEach(([k, v]) => v.trim() && data.append(k, v.trim()));
+    if (regDoc) data.append('business_registration_document', regDoc);
+    if (addressDoc) data.append('proof_of_address_document', addressDoc);
     try {
-      await api.post('/agents/onboarding/', data, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      await api.post('/agents/onboarding/', data, { headers: { 'Content-Type': 'multipart/form-data' } });
+      await fetchUser();
       router.push('/agents/pending-approval');
-    } catch (err: any) {
-      const apiErrors = err.response?.data;
-      if (apiErrors) {
-        setErrors(apiErrors);
-      } else {
-        setErrors({ general: 'An unexpected error occurred. Please try again.' });
-      }
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, 'Could not submit your application.'));
     } finally {
       setLoading(false);
     }
   };
 
-  const CurrentStepComponent = steps[currentStep].component;
+  const blocked = user?.role === 'AGENT' || user?.role === 'MERCHANT';
+
+  const field = (k: Field, label: string, Icon: React.ComponentType<{ className?: string }>, placeholder: string, optional = false) => (
+    <div className="space-y-2">
+      <Label htmlFor={k}>{label} {optional && <span className="font-normal text-muted-foreground">(optional)</span>}</Label>
+      <div className="relative">
+        <Icon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input id={k} value={form[k]} onChange={set(k)} placeholder={placeholder} className="pl-10" aria-invalid={!!errors[k] || undefined} />
+      </div>
+      {errors[k] && <p className="text-xs font-medium text-destructive">{errors[k]}</p>}
+    </div>
+  );
 
   return (
-    <motion.main
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className="flex min-h-screen items-center justify-center p-4 md:p-8 bg-gray-100"
-    >
-      <div className="w-full max-w-2xl">
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.5, ease: 'easeOut' }}
-          className="rounded-2xl bg-white p-8 shadow-lg"
-        >
-          <h1 className="text-3xl font-bold mb-2" style={{ color: COLORS.indigo }}>Become an Ovii Agent</h1>
-          <p className="text-gray-600 mb-8">Submit your details to start your journey as an Ovii agent.</p>
+    <main className="bg-ovii-hero flex min-h-dvh items-center justify-center px-4 py-10">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-lg rounded-3xl bg-card p-6 shadow-2xl sm:p-9">
+        <div className="flex items-center justify-between">
+          <Logo tone="dark" />
+          <Link href="/become-an-agent" className="text-sm font-semibold text-muted-foreground hover:text-foreground">Cancel</Link>
+        </div>
+        <h1 className="mt-6 text-2xl font-bold text-ovii-indigo">Become an Ovii agent</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Takes about 2 minutes. We review applications within 1–3 business days.</p>
 
-          {/* Progress Indicator */}
-          <div className="mb-8">
-            <div className="flex justify-between text-xs font-semibold mb-2">
-              {steps.map((step, index) => (
-                <span key={index} style={{ color: index <= currentStep ? COLORS.indigo : COLORS.lightGray }}>
-                  {step.name}
-                </span>
-              ))}
-            </div>
-            <div className="w-full bg-gray-200 rounded-full h-2">
-              <motion.div
-                className="h-full rounded-full"
-                style={{ backgroundColor: COLORS.mint }}
-                initial={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }}
-                animate={{ width: `${(currentStep / (steps.length - 1)) * 100}%` }}
-                transition={{ duration: 0.5, ease: 'easeOut' }}
-              />
-            </div>
+        {blocked ? (
+          <div className="mt-6 rounded-2xl bg-secondary p-4 text-sm">
+            {user?.role === 'AGENT' ? 'You’ve already applied to be an agent.' : 'Merchant accounts can’t also be agents.'}{' '}
+            <Link href={user?.role === 'AGENT' ? '/agents' : '/merchants'} className="font-semibold underline">Go to your dashboard</Link>
           </div>
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <AnimatePresence mode="wait">
-              <CurrentStepComponent
-                key={currentStep}
-                formData={formData}
-                handleChange={handleInputChange}
-                handleFileChange={handleFileChange}
-                errors={errors}
-                setErrors={setErrors}
-              />
-            </AnimatePresence>
-
-            {errors.general && (
-              <div className="rounded-md bg-red-50 p-4">
-                <div className="flex">
-                  <div className="flex-shrink-0">
-                    <FiAlertCircle className="h-5 w-5 text-red-400" aria-hidden="true" />
-                  </div>
-                  <div className="ml-3">
-                    <h3 className="text-sm font-medium text-red-800">{errors.general}</h3>
-                  </div>
-                </div>
+        ) : (
+          <>
+            {/* Applicant (from the signed-in account) */}
+            {user && (
+              <div className="mt-6 flex items-center gap-3 rounded-2xl bg-secondary/70 p-3">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-card text-ovii-indigo"><UserRound className="size-5" /></span>
+                <span className="min-w-0 text-sm">
+                  <span className="block font-semibold">{`${user.first_name} ${user.last_name}`.trim()}</span>
+                  <span className="block tabular-nums text-muted-foreground">{user.phone_number}</span>
+                </span>
               </div>
             )}
 
-            <div className="flex justify-between mt-8">
-              {currentStep > 0 && (
-                <motion.button
-                  type="button"
-                  onClick={handlePrevious}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                >
-                  <FiArrowLeft className="-ml-1 mr-2 h-5 w-5 text-gray-500" />
-                  Previous
-                </motion.button>
-              )}
+            <ol className="mt-6 flex gap-2" aria-label="Progress">
+              {STEPS.map((s, i) => (
+                <li key={s} className="flex flex-1 flex-col gap-1.5">
+                  <span className={cn('h-1.5 rounded-full transition-colors', i <= step ? 'bg-ovii-gold' : 'bg-border')} />
+                  <span className={cn('text-xs font-medium', i <= step ? 'text-ovii-indigo' : 'text-muted-foreground')}>{s}</span>
+                </li>
+              ))}
+            </ol>
 
-              {currentStep < steps.length - 1 && (
-                <motion.button
-                  type="button"
-                  onClick={handleNext}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="ml-auto inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500"
-                >
-                  Next
-                  <FiArrowRight className="-mr-1 ml-2 h-5 w-5" />
-                </motion.button>
+            <AnimatePresence mode="wait" initial={false}>
+              {step === 0 ? (
+                <motion.form key="b" noValidate onSubmit={next} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="mt-6 space-y-4">
+                  {field('business_name', 'Business name', Building2, 'e.g. Chipo’s General Dealer')}
+                  {field('location', 'Town / area', MapPin, 'e.g. Mbare, Harare')}
+                  {field('business_address', 'Street address', MapPin, 'Shop number and street', true)}
+                  {field('business_registration_number', 'Registration number', FileText, 'If your business is registered', true)}
+                  <Button type="submit" variant="gold" size="lg" block>Continue <ArrowRight /></Button>
+                </motion.form>
+              ) : (
+                <motion.div key="d" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="mt-6 space-y-5">
+                  <FilePicker label="Business registration" hint="PDF, JPG or PNG · up to 5 MB" file={regDoc} onChange={setRegDoc} />
+                  <FilePicker label="Proof of address" hint="Utility bill or lease · up to 5 MB" file={addressDoc} onChange={setAddressDoc} />
+                  <p className="flex items-start gap-2 text-xs text-muted-foreground"><Check className="mt-0.5 size-3.5 text-success" /> Documents speed up approval but you can submit without them.</p>
+                  {submitError && (
+                    <p role="alert" className="flex items-start gap-2 rounded-2xl bg-destructive/10 p-3 text-sm text-destructive"><AlertTriangle className="mt-0.5 size-4 shrink-0" /> {submitError}</p>
+                  )}
+                  <div className="flex gap-3">
+                    <Button variant="outline" size="lg" onClick={() => setStep(0)} disabled={loading}><ArrowLeft /> Back</Button>
+                    <Button variant="gold" size="lg" className="flex-1" onClick={submit} loading={loading}>Submit application</Button>
+                  </div>
+                </motion.div>
               )}
-
-              {currentStep === steps.length - 1 && (
-                <motion.button
-                  type="submit"
-                  disabled={loading}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="ml-auto inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-mint-600 hover:bg-mint-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-mint-500"
-                  style={{ backgroundColor: COLORS.mint, color: COLORS.indigo }}
-                >
-                  {loading ? <FiLoader className="animate-spin -ml-1 mr-2 h-5 w-5" /> : <FiCheckCircle className="-ml-1 mr-2 h-5 w-5" />}
-                  {loading ? 'Submitting...' : 'Submit Application'}
-                </motion.button>
-              )}
-            </div>
-          </form>
-        </motion.div>
-      </div>
-    </motion.main>
+            </AnimatePresence>
+          </>
+        )}
+      </motion.div>
+    </main>
   );
 }

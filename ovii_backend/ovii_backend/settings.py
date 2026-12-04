@@ -301,6 +301,8 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
+    # Secure by default: views must opt in to public access with AllowAny.
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
@@ -313,6 +315,20 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardResultsPagination",
     "PAGE_SIZE": 20,
+}
+
+# ------------------------------------------------------------------
+# 12.0 JWT LIFETIMES (see AGENTS.md: 15 min access, 7 day refresh)
+# ------------------------------------------------------------------
+from datetime import timedelta  # noqa: E402
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(
+        minutes=int(os.getenv("JWT_ACCESS_TOKEN_MINUTES", "15"))
+    ),
+    "REFRESH_TOKEN_LIFETIME": timedelta(
+        days=int(os.getenv("JWT_REFRESH_TOKEN_DAYS", "7"))
+    ),
 }
 
 # ------------------------------------------------------------------
@@ -468,6 +484,15 @@ TRANSACTION_LIMITS = {
     2: Decimal("1000.00"),
     3: Decimal("10000.00"),
 }
+
+# ------------------------------------------------------------------
+# 15.0 AGENT COMMISSIONS
+# Agents earn (tier.commission_rate)% of every cash-in and cash-out they
+# process. Agents without a tier earn this default rate (percent).
+AGENT_DEFAULT_COMMISSION_RATE = Decimal(os.getenv("AGENT_DEFAULT_COMMISSION_RATE", "0.00"))
+# System wallet that funds commissions. Its (negative) balance is the total
+# commission paid out, for reconciliation against fee income.
+AGENT_COMMISSION_POOL_NAME = "Agent Commission Pool"
 
 # ------------------------------------------------------------------
 # 15.1 REFERRAL BONUS SETTINGS

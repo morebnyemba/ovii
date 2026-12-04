@@ -1,118 +1,121 @@
-import React from 'react';
+'use client';
+
 import Link from 'next/link';
-import { Wallet, Landmark, History, User, LogOut, Users, Briefcase, DollarSign } from 'lucide-react';
-import { useUserStore } from '@/lib/store/useUserStore';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { LogOut } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { User } from '@/lib/store/useUserStore';
+import { getNavGroups, isActivePath } from './nav-config';
+import { Logo } from './Logo';
+import { usePaymentRequests } from '@/hooks/usePaymentRequests';
 
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
-};
+interface SidebarProps {
+  user: User | null;
+  onNavigate?: () => void;
+  onLogout: () => void;
+  /** Distinguishes the desktop rail from the mobile drawer so their active pills animate independently. */
+  layoutScope: string;
+}
 
-const userNavItems = [
-  { name: 'Wallet', href: '/dashboard', icon: Wallet },
-  { name: 'Send Money', href: '/send', icon: Landmark },
-  { name: 'Transaction History', href: '/history', icon: History },
-  { name: 'Profile', href: '/profile', icon: User },
-];
+function initials(user: User | null) {
+  const value = `${user?.first_name?.[0] ?? ''}${user?.last_name?.[0] ?? ''}`.toUpperCase();
+  return value || 'O';
+}
 
-const agentNavItems = [
-  { name: 'Dashboard', href: '/agents', icon: Wallet },
-  { name: 'Onboarding', href: '/become-an-agent/apply', icon: Users },
-  { name: 'Cash In/Out', href: '/agents/cash-in-out', icon: Briefcase },
-  { name: 'Commissions', href: '/agents/commissions', icon: DollarSign },
-  { name: 'Profile', href: '/agents/profile', icon: User },
-];
-
-const SidebarContent = ({ setSidebarOpen }: { setSidebarOpen: (isOpen: boolean) => void }) => {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { logout, user } = useUserStore();
-
-  const handleLogout = async () => {
-    logout();
-    await fetch('/api/logout', { method: 'POST' });
-    router.replace('/login');
-  };
-
-  const navItems = pathname.startsWith('/agent') ? agentNavItems : userNavItems;
+export function Sidebar({ user, onNavigate, onLogout, layoutScope }: SidebarProps) {
+  const pathname = usePathname() ?? '';
+  const groups = getNavGroups(user);
+  const { requests } = usePaymentRequests();
+  const badges: Record<string, number> = { '/payments': requests.length };
 
   return (
-    <>
-      <div 
-        className="p-6 text-2xl font-bold border-b border-white/20"
-        style={{ color: COLORS.gold }}
-      >
-        Ovii
-      </div>
-      
-      {/* User Profile Section */}
-      <div className="p-4 text-center border-b border-white/10">
-        <div className="w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center" 
-             style={{ backgroundColor: COLORS.mint }}>
-          <User className="text-white" size={24} />
-        </div>
-        <p className="font-semibold text-white">{user?.first_name} {user?.last_name}</p>
-        <p className="text-sm" style={{ color: COLORS.mint }}>{user?.phone_number}</p>
+    <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
+      <div className="flex h-16 shrink-0 items-center px-5">
+        <Link href="/dashboard" onClick={onNavigate} aria-label="Ovii home">
+          <Logo />
+        </Link>
       </div>
 
-      {/* Navigation */}
-      <nav className="flex-1 px-4 py-6">
-        {navItems.map((item) => (
-          <Link 
-            key={item.name} 
-            href={item.href} 
-            className="flex items-center px-4 py-3 mb-2 rounded-lg transition-colors hover:bg-white/10"
-            style={{ color: COLORS.white }}
-            onClick={() => setSidebarOpen(false)}
-          >
-            <item.icon className="w-5 h-5 mr-3" style={{ color: COLORS.mint }} />
-            <span>{item.name}</span>
-          </Link>
+      {/* Profile chip */}
+      <Link
+        href="/profile"
+        onClick={onNavigate}
+        className="mx-3 mb-2 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3 transition-colors hover:bg-white/10"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-ovii-mint to-ovii-mint-dark text-sm font-bold text-ovii-indigo">
+          {initials(user)}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-white">
+            {user ? `${user.first_name} ${user.last_name}`.trim() || 'Your account' : 'Your account'}
+          </span>
+          <span className="block truncate text-xs text-white/55 tabular-nums">{user?.phone_number}</span>
+        </span>
+      </Link>
+
+      <nav className="scrollbar-thin flex-1 overflow-y-auto px-3 py-2" aria-label="Main">
+        {groups.map((group) => (
+          <div key={group.label} className="mb-4">
+            <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/35">{group.label}</p>
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const active = isActivePath(pathname, item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                        active ? 'text-ovii-indigo' : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
+                      )}
+                    >
+                      {active && (
+                        <motion.span
+                          layoutId={`nav-active-${layoutScope}`}
+                          className="absolute inset-0 rounded-xl bg-ovii-gold shadow-glow-gold"
+                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                        />
+                      )}
+                      <item.icon
+                        className={cn(
+                          'relative size-[18px] shrink-0 transition-colors',
+                          active ? 'text-ovii-indigo' : 'text-ovii-mint/80 group-hover:text-ovii-mint'
+                        )}
+                      />
+                      <span className="relative truncate">{item.name}</span>
+                      {badges[item.href] > 0 && (
+                        <span
+                          className={cn(
+                            'relative ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                            active ? 'bg-ovii-indigo text-white' : 'bg-ovii-coral text-white'
+                          )}
+                          aria-label={`${badges[item.href]} pending`}
+                        >
+                          {badges[item.href]}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         ))}
       </nav>
 
-      {/* Logout Button */}
-      <div className="p-4 border-t border-white/20">
-        <button 
-          onClick={handleLogout} 
-          className="flex items-center w-full px-4 py-3 rounded-lg transition-colors hover:bg-white/10"
-          style={{ color: COLORS.coral }}
+      <div className="border-t border-sidebar-border p-3">
+        <button
+          type="button"
+          onClick={onLogout}
+          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ovii-coral transition-colors hover:bg-ovii-coral/10"
         >
-          <LogOut className="w-5 h-5 mr-3" />
-          <span>Logout</span>
+          <LogOut className="size-[18px]" />
+          Log out
         </button>
       </div>
-    </>
+    </div>
   );
-};
-
-export const Sidebar = ({ isOpen, setSidebarOpen }: { isOpen: boolean, setSidebarOpen: (isOpen: boolean) => void }) => {
-  return (
-    <aside 
-      className={`fixed top-0 left-0 h-full w-64 flex flex-col z-40 transition-transform duration-300 ease-in-out md:hidden`}
-      style={{ 
-        backgroundColor: COLORS.indigo,
-        transform: isOpen ? 'translateX(0)' : 'translateX(-100%)' 
-      }}
-    >
-      <SidebarContent setSidebarOpen={setSidebarOpen} />
-    </aside>
-  );
-};
-
-export const DesktopSidebar = () => {
-  return (
-    <aside 
-      className="w-64 flex-col hidden md:flex"
-      style={{ backgroundColor: COLORS.indigo }}
-    >
-      <SidebarContent setSidebarOpen={() => {}} />
-    </aside>
-  );
-};
+}

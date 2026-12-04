@@ -217,10 +217,12 @@ def handle_transaction_completed(sender, **kwargs):
 
     # --- Commission Transaction Notifications ---
     elif tx_type == Transaction.TransactionType.COMMISSION:
-        # Notify the user whose wallet was charged the commission
-        commission_msg = f"A commission of {amount} {currency} was deducted from your wallet."
+        # Commissions are credited to the agent (the transaction's primary wallet).
+        source = getattr(transaction, "commission_source", None)
+        on = f" on {source.transaction_reference}" if source else ""
+        commission_msg = f"You earned a commission of {amount} {currency}{on}."
         send_realtime_notification.delay(sender_user.id, commission_msg)
-        _create_and_send_notification(sender_user, "Commission Charged", commission_msg)
+        _create_and_send_notification(sender_user, "Commission Earned", commission_msg)
 
     # --- Compensation Transaction Notifications ---
     elif tx_type == Transaction.TransactionType.COMPENSATION:
@@ -248,8 +250,16 @@ def handle_transaction_completed(sender, **kwargs):
 
     # --- Webhook for Merchant Payments ---
     # If the transaction is a payment and the receiver is a merchant, trigger a webhook.
-    if tx_type == Transaction.TransactionType.PAYMENT:
-        if hasattr(receiver_user, "merchant_profile") and receiver_user:
+    if tx_type == Transaction.TransactionType.PAYMENT and receiver_user:
+        # Real-time updates so both dashboards refresh immediately.
+        payee = getattr(getattr(receiver_user, "merchant_profile", None), "business_name", None) or (
+            receiver_user.get_full_name() or str(receiver_user.phone_number)
+        )
+        payer = sender_user.get_full_name() or str(sender_user.phone_number)
+        send_realtime_notification.delay(sender_user.id, f"You paid {amount} {currency} to {payee}.")
+        send_realtime_notification.delay(receiver_user.id, f"You received a payment of {amount} {currency} from {payer}.")
+
+        if hasattr(receiver_user, "merchant_profile"):
             send_payment_webhook.delay(transaction.id)
             
             # Send WhatsApp template notifications for merchant payments

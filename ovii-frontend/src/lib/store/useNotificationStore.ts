@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import api from '../api';
+import api, { unwrapList } from '../api';
 
 // --- Interfaces for Notification Data ---
 export interface Notification {
@@ -35,7 +35,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     set({ isLoading: true, error: null });
     try {
       const response = await api.get('/notifications/notifications/');
-      const notifications = response.data as Notification[];
+      const notifications = unwrapList<Notification>(response.data);
       set({
         notifications,
         unreadCount: notifications.filter((n) => !n.is_read).length,

@@ -1,248 +1,254 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from 'react';
-import { useUserStore } from '@/lib/store/useUserStore';
-import { motion } from 'framer-motion';
-import { FiUser, FiMail, FiPhone, FiCalendar, FiMapPin, FiShield, FiEdit, FiSave, FiX } from 'react-icons/fi';
-import Skeleton from 'react-loading-skeleton';
-import 'react-loading-skeleton/dist/skeleton.css';
+import { useState } from 'react';
+import Link from 'next/link';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  BadgeCheck, CalendarDays, ChevronRight, Gift, Mail, MapPin, Pencil, Phone, ShieldCheck, UserRound,
+} from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useUserStore, type User } from '@/lib/store/useUserStore';
+import { getErrorMessage } from '@/lib/errors';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
-};
+const LEVELS = ['Phone verified', 'Identity verified', 'Address verified', 'Fully verified'];
 
-const ProfileSkeleton = () => (
-  <div className="space-y-8">
-    <div className="flex justify-between items-center">
-      <Skeleton width={250} height={40} />
-      <Skeleton width={100} height={40} borderRadius={999} />
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div className="md:col-span-1 p-6 rounded-2xl shadow-lg bg-white">
-        <div className="flex flex-col items-center">
-          <Skeleton circle width={96} height={96} />
-          <Skeleton width={150} height={28} className="mt-4" />
-          <Skeleton width={120} height={20} className="mt-2" />
-        </div>
+type AddressForm = Pick<User, 'address_line_1' | 'address_line_2' | 'city' | 'postal_code'> & { country: string };
+
+function countryCode(c: User['country']): string {
+  if (!c) return '';
+  return typeof c === 'string' ? c : c.code ?? '';
+}
+function countryName(c: User['country']): string {
+  if (!c) return '';
+  return typeof c === 'string' ? c : c.name || c.code;
+}
+
+function toForm(user: User): AddressForm {
+  return {
+    address_line_1: user.address_line_1 ?? '',
+    address_line_2: user.address_line_2 ?? '',
+    city: user.city ?? '',
+    postal_code: user.postal_code ?? '',
+    country: countryCode(user.country),
+  };
+}
+
+function Field({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value?: React.ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-ovii-indigo">
+        <Icon className="size-4" />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className={cn('truncate font-medium', value ? 'text-foreground' : 'text-muted-foreground')}>{value || 'Not set'}</dd>
       </div>
-      <div className="md:col-span-2 p-6 rounded-2xl shadow-lg bg-white space-y-6">
-        <div>
-          <Skeleton width={150} height={24} />
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Skeleton height={40} />
-            <Skeleton height={40} />
-            <Skeleton height={40} />
-            <Skeleton height={40} />
-          </div>
-        </div>
-        <div>
-          <Skeleton width={150} height={24} />
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Skeleton height={40} />
-            <Skeleton height={40} />
-          </div>
-        </div>
-      </div>
     </div>
-  </div>
-);
-
-const ProfileField = ({ icon: Icon, label, value }: { icon: React.ElementType, label: string, value: string | number | undefined | null }) => (
-  <div className="flex items-start gap-4">
-    <div className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full" style={{ backgroundColor: COLORS.lightGray }}>
-      <Icon className="text-lg" style={{ color: COLORS.indigo }} />
-    </div>
-    <div>
-      <p className="text-sm text-gray-500">{label}</p>
-      <p className="font-semibold" style={{ color: COLORS.darkIndigo }}>{value || 'Not set'}</p>
-    </div>
-  </div>
-);
-
-const EditProfileField = ({ label, name, value, onChange, type = 'text' }: { label: string, name: string, value: string | undefined, onChange: (e: React.ChangeEvent<HTMLInputElement>) => void, type?: string }) => (
-  <div>
-    <label htmlFor={name} className="block text-sm font-medium text-gray-500 mb-1">{label}</label>
-    <input
-      type={type}
-      name={name}
-      id={name}
-      value={value || ''}
-      onChange={onChange}
-      className="block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2"
-      style={{ backgroundColor: COLORS.lightGray, color: COLORS.darkIndigo }}
-      autoComplete="off"
-    />
-  </div>
-);
+  );
+}
 
 export default function ProfilePage() {
-  const { user, loading, _hasHydrated, updateUser } = useUserStore();
-  const [isEditing, setIsEditing] = useState(false);
-  const [formData, setFormData] = useState(user);
+  const { user, _hasHydrated, updateUser } = useUserStore();
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<AddressForm | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (!isEditing) {
-      setFormData(user);
-    }
-  }, [user, isEditing]);
-
-  if (!_hasHydrated || loading.wallet) {
-    return <ProfileSkeleton />;
-  }
-
-  if (!user) {
+  if (!_hasHydrated || !user) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-        <p>Please log in to view your profile.</p>
+      <div className="space-y-6">
+        <Skeleton className="h-9 w-48" />
+        <div className="grid gap-6 lg:grid-cols-3">
+          <Skeleton className="h-72 rounded-3xl" />
+          <Skeleton className="h-72 rounded-3xl lg:col-span-2" />
+        </div>
       </div>
     );
   }
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => prev ? { ...prev, [name]: value } : null);
+  const level = Number(user.verification_level ?? 0);
+  const fullName = `${user.first_name} ${user.last_name}`.trim() || 'Your account';
+  const initials = `${user.first_name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase() || 'O';
+  const address = [user.address_line_1, user.address_line_2, user.city, user.postal_code, countryName(user.country)]
+    .filter(Boolean)
+    .join(', ');
+
+  const startEdit = () => {
+    setForm(toForm(user));
+    setEditing(true);
   };
 
-  const handleSave = async () => {
-    if (formData) {
-      await updateUser(formData);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    setSaving(true);
+    try {
+      // Only the fields the API allows users to change.
+      await updateUser({
+        address_line_1: form.address_line_1.trim(),
+        address_line_2: form.address_line_2.trim(),
+        city: form.city.trim(),
+        postal_code: form.postal_code.trim(),
+        ...(form.country.trim() ? { country: form.country.trim().toUpperCase() } : {}),
+      });
+      toast.success('Address updated');
+      setEditing(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not update your address.'));
+    } finally {
+      setSaving(false);
     }
-    setIsEditing(false);
   };
 
-  const handleCancel = () => {
-    setFormData(user); // Revert changes
-    setIsEditing(false);
-  };
+  const set = (key: keyof AddressForm) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm((f) => (f ? { ...f, [key]: e.target.value } : f));
 
   return (
-    <div className="space-y-8">
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="flex flex-col md:flex-row justify-between md:items-center gap-4"
-      >
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold" style={{ color: COLORS.indigo }}>
-            {isEditing ? 'Edit Profile' : 'My Profile'}
-          </h1>
-          <p className="mt-1" style={{ color: COLORS.darkIndigo }}>
-            {isEditing ? 'Update your personal information below.' : 'Manage your personal and account details.'}
-          </p>
-        </div>
-        {isEditing ? (
-          <div className="flex items-center gap-2">
-            <motion.button
-              onClick={handleCancel}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 font-bold py-2 px-5 rounded-full shadow-md bg-gray-200"
-              style={{ color: COLORS.darkIndigo }}
-            >
-              <FiX />
-              <span>Cancel</span>
-            </motion.button>
-            <motion.button
-              onClick={handleSave}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 font-bold py-2 px-5 rounded-full shadow-md"
-              style={{ backgroundColor: COLORS.gold, color: COLORS.indigo }}
-            >
-              <FiSave />
-              <span>Save Changes</span>
-            </motion.button>
-          </div>
-        ) : (
-          <motion.button
-            onClick={() => setIsEditing(true)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 font-bold py-2 px-5 rounded-full shadow-md"
-            style={{ backgroundColor: COLORS.gold, color: COLORS.indigo }}
-          >
-            <FiEdit />
-            <span>Edit Profile</span>
-          </motion.button>
-        )}
-      </motion.div>
+    <div className="space-y-6">
+      <PageHeader title="Profile" description="Your personal details and account security." />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Left Column: Profile Picture and Name */}
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-          className="lg:col-span-1 bg-white p-6 rounded-2xl shadow-lg flex flex-col items-center text-center"
-        >
-          <div className="w-24 h-24 mb-4 rounded-full flex items-center justify-center" style={{ backgroundColor: COLORS.mint }}>
-            <FiUser className="text-white" size={48} />
-          </div>
-          <h2 className="text-2xl font-bold" style={{ color: COLORS.indigo }}>
-            {formData?.first_name} {formData?.last_name}
-          </h2>
-          <p className="text-gray-500">{user.email}</p>
-          <div className="mt-4 text-sm font-semibold py-1 px-3 rounded-full" style={{ backgroundColor: COLORS.lightGray, color: COLORS.indigo }}>
-            Verification Level: {user.verification_level}
-          </div>
-        </motion.div>
-
-        {/* Right Column: Details */}
-        <motion.div
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-lg"
-        >
-          <form onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-8">
-            {isEditing ? (
-              <>
-                <div>
-                  <h3 className="text-xl font-bold mb-4 border-b pb-2" style={{ color: COLORS.indigo }}>Personal Information</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-4">
-                    <EditProfileField label="First Name" name="first_name" value={formData?.first_name} onChange={handleInputChange} />
-                    <EditProfileField label="Last Name" name="last_name" value={formData?.last_name} onChange={handleInputChange} />
-                    <ProfileField icon={FiMail} label="Email Address" value={user.email} />
-                    <EditProfileField label="Phone Number" name="phone_number" value={formData?.phone_number} onChange={handleInputChange} />
-                    <EditProfileField label="Date of Birth" name="date_of_birth" value={formData?.date_of_birth ? new Date(formData.date_of_birth).toISOString().split('T')[0] : ''} onChange={handleInputChange} type="date" />
-                    <EditProfileField label="Gender" name="gender" value={formData?.gender} onChange={handleInputChange} />
-                    <div className="sm:col-span-2">
-                      <EditProfileField label="Address" name="address_line_1" value={formData?.address_line_1} onChange={handleInputChange} />
-                    </div>
-                  </div>
-                </div>
-              </>
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Identity card */}
+        <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover">
+          <div className="flex flex-col items-center text-center">
+            {user.profile_picture ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.profile_picture} alt="" className="size-24 rounded-3xl object-cover ring-4 ring-white/15" />
             ) : (
-              <div>
-                <h3 className="text-xl font-bold mb-4 border-b pb-2" style={{ color: COLORS.indigo }}>Personal Information</h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                  <ProfileField icon={FiUser} label="Full Name" value={`${user.first_name} ${user.last_name}`} />
-                  <ProfileField icon={FiMail} label="Email Address" value={user.email} />
-                  <ProfileField icon={FiPhone} label="Phone Number" value={user.phone_number} />
-                  <ProfileField icon={FiCalendar} label="Date of Birth" value={user.date_of_birth ? new Date(user.date_of_birth).toLocaleDateString() : 'Not set'} />
-                  <ProfileField icon={FiUser} label="Gender" value={user.gender} />
-                  <ProfileField icon={FiMapPin} label="Address" value={user.address_line_1} />
-                </div>
-              </div>
+              <span className="flex size-24 items-center justify-center rounded-3xl bg-gradient-to-br from-ovii-mint to-ovii-mint-dark text-3xl font-bold text-ovii-indigo ring-4 ring-white/15">
+                {initials}
+              </span>
             )}
+            <h2 className="mt-4 text-xl font-bold">{fullName}</h2>
+            <p className="text-sm tabular-nums text-white/70">{user.phone_number}</p>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-ovii-mint">
+              <BadgeCheck className="size-3.5" /> {LEVELS[level] ?? `Level ${level}`}
+            </span>
+          </div>
 
-            {/* Account Details */}
-            <div>
-              <h3 className="text-xl font-bold mb-4 border-b pb-2" style={{ color: COLORS.indigo }}>Account Details</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-4">
-                <ProfileField icon={FiShield} label="Account Status" value={user.is_active ? 'Active' : 'Inactive'} />
-                <ProfileField icon={FiCalendar} label="Member Since" value={new Date(user.date_joined).toLocaleDateString()} />
-              </div>
+          {/* Verification progress */}
+          <div className="mt-6">
+            <div className="flex justify-between text-xs text-white/60">
+              <span>Verification</span>
+              <span>Level {level} of 3</span>
             </div>
-          </form>
-        </motion.div>
+            <div className="mt-2 flex gap-1.5">
+              {[1, 2, 3].map((l) => (
+                <span key={l} className={cn('h-1.5 flex-1 rounded-full', l <= level ? 'bg-ovii-gold' : 'bg-white/15')} />
+              ))}
+            </div>
+            {level < 3 && (
+              <Button asChild variant="glass" size="sm" className="mt-4 w-full">
+                <Link href="/kyc">Raise your limits</Link>
+              </Button>
+            )}
+          </div>
+        </section>
+
+        <div className="space-y-6 lg:col-span-2">
+          {/* Personal details (read-only: verified identity data changes go through support/KYC) */}
+          <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
+            <h3 className="font-semibold text-ovii-indigo">Personal details</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">These are tied to your verified identity. Contact support to change them.</p>
+            <dl className="mt-5 grid gap-5 sm:grid-cols-2">
+              <Field icon={UserRound} label="Full name" value={fullName} />
+              <Field icon={Phone} label="Phone number" value={<span className="tabular-nums">{user.phone_number}</span>} />
+              <Field icon={Mail} label="Email" value={user.email} />
+              <Field
+                icon={CalendarDays}
+                label="Date of birth"
+                value={user.date_of_birth ? new Date(user.date_of_birth).toLocaleDateString(undefined, { dateStyle: 'long' }) : null}
+              />
+              <Field
+                icon={CalendarDays}
+                label="Member since"
+                value={user.date_joined ? new Date(user.date_joined).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null}
+              />
+              <Field icon={ShieldCheck} label="Account" value={user.is_active === false ? 'Inactive' : 'Active'} />
+            </dl>
+          </section>
+
+          {/* Address (editable) */}
+          <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-ovii-indigo">Address</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">Used for verification and statements.</p>
+              </div>
+              {!editing && (
+                <Button variant="outline" size="sm" onClick={startEdit}>
+                  <Pencil /> Edit
+                </Button>
+              )}
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
+              {editing && form ? (
+                <motion.form
+                  key="edit"
+                  onSubmit={save}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  className="mt-5 grid gap-4 sm:grid-cols-2"
+                >
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="a1">Street address</Label>
+                    <Input id="a1" value={form.address_line_1} onChange={set('address_line_1')} autoComplete="address-line1" />
+                  </div>
+                  <div className="space-y-2 sm:col-span-2">
+                    <Label htmlFor="a2">Apartment, suite <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <Input id="a2" value={form.address_line_2} onChange={set('address_line_2')} autoComplete="address-line2" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="city">City</Label>
+                    <Input id="city" value={form.city} onChange={set('city')} autoComplete="address-level2" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="pc">Postal code</Label>
+                    <Input id="pc" value={form.postal_code} onChange={set('postal_code')} autoComplete="postal-code" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country code</Label>
+                    <Input id="country" value={form.country} onChange={set('country')} maxLength={2} placeholder="ZW" className="uppercase" autoComplete="country" />
+                  </div>
+                  <div className="flex items-end gap-2 sm:justify-end">
+                    <Button type="button" variant="ghost" onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
+                    <Button type="submit" variant="gold" loading={saving}>Save address</Button>
+                  </div>
+                </motion.form>
+              ) : (
+                <motion.div key="view" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5">
+                  <Field icon={MapPin} label="Home address" value={address} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </section>
+
+          {/* Shortcuts */}
+          <section className="rounded-3xl border border-border/70 bg-card p-2 shadow-card">
+            {[
+              { href: '/kyc', icon: ShieldCheck, label: 'Verification & limits', sub: LEVELS[level] ?? '' },
+              { href: '/referrals', icon: Gift, label: 'Invite friends', sub: 'Earn rewards when they join' },
+            ].map((s) => (
+              <Link key={s.href} href={s.href} className="group flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-secondary/70">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-ovii-indigo"><s.icon className="size-[18px]" /></span>
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">{s.label}</span>
+                  <span className="block text-xs text-muted-foreground">{s.sub}</span>
+                </span>
+                {s.href === '/kyc' && level < 3 && <Badge variant="gold">Upgrade</Badge>}
+                <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            ))}
+          </section>
+        </div>
       </div>
     </div>
   );

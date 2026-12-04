@@ -72,6 +72,30 @@ class TransactionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+def is_approved_merchant(user) -> bool:
+    """True if `user` has an approved merchant profile."""
+    profile = getattr(user, "merchant_profile", None)
+    return bool(profile and profile.is_approved)
+
+
+class PaymentRequestSerializer(TransactionSerializer):
+    """A merchant's pending payment request, as shown to the paying customer."""
+
+    merchant_name = serializers.SerializerMethodField()
+    merchant_phone = serializers.CharField(source="receiver_identifier", read_only=True)
+
+    def get_merchant_name(self, obj):
+        user = obj.related_wallet.user if obj.related_wallet else None
+        profile = getattr(user, "merchant_profile", None) if user else None
+        if profile:
+            return profile.business_name
+        return (user.get_full_name() or str(user.phone_number)) if user else None
+
+    class Meta(TransactionSerializer.Meta):
+        fields = TransactionSerializer.Meta.fields + ["merchant_name", "merchant_phone"]
+        read_only_fields = fields
+
+
 class TransactionCreateSerializer(serializers.Serializer):
     """
     Write-only serializer for creating a new peer-to-peer transaction.
@@ -143,11 +167,21 @@ class TransactionCreateSerializer(serializers.Serializer):
         amount = validated_data["amount"]
         description = validated_data.get("description", "")
 
+        # Paying an approved merchant from the app is a merchant PAYMENT, not a
+        # P2P transfer: it gets an MP- reference, the merchant's webhook fires
+        # and payment notifications are sent.
+        transaction_type = (
+            Transaction.TransactionType.PAYMENT
+            if is_approved_merchant(receiver_wallet.user)
+            else Transaction.TransactionType.TRANSFER
+        )
+
         # The PIN has already been validated, so we can now create the transaction.
         transaction = create_transaction(
             sender_wallet=sender_wallet,
             receiver_wallet=receiver_wallet,
             amount=amount,
+            transaction_type=transaction_type,
             description=description,
         )
         return transaction

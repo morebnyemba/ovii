@@ -6,7 +6,7 @@ Description: Service layer for handling wallet transactions securely.
 
 from decimal import Decimal
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Sum
 from django.utils import timezone
 from django.conf import settings
 
@@ -89,7 +89,11 @@ def create_transaction(
         amount_sent_today = (
             sender_wallet.transactions.filter(
                 timestamp__gte=today_start, status=Transaction.Status.COMPLETED
-            ).aggregate(total=Sum("amount"))["total"]
+            )
+            # Commissions are money *earned* by the wallet owner (recorded with
+            # their wallet as the primary wallet); they are not spending.
+            .exclude(transaction_type=Transaction.TransactionType.COMMISSION)
+            .aggregate(total=Sum("amount"))["total"]
             or Decimal("0.00")
         )
 
@@ -104,13 +108,17 @@ def create_transaction(
         )
         charge_amount = charge.calculate_charge(amount) if charge else Decimal("0.00")
 
-        # Lock the wallet rows for the duration of the transaction to prevent race conditions.
-        sender_wallet_locked = Wallet.objects.select_for_update().get(
-            pk=sender_wallet.pk
-        )
-        receiver_wallet_locked = Wallet.objects.select_for_update().get(
-            pk=receiver_wallet.pk
-        )
+        # Lock both wallet rows for the duration of the transaction to prevent
+        # race conditions. Always lock in primary-key order so that concurrent
+        # A->B and B->A transfers can't deadlock each other.
+        locked = {
+            w.pk: w
+            for w in Wallet.objects.select_for_update()
+            .filter(pk__in=[sender_wallet.pk, receiver_wallet.pk])
+            .order_by("pk")
+        }
+        sender_wallet_locked = locked[sender_wallet.pk]
+        receiver_wallet_locked = locked[receiver_wallet.pk]
 
         if charge and charge.applies_to == TransactionCharge.AppliesTo.SENDER:
             total_deduction = amount + charge_amount
@@ -124,10 +132,12 @@ def create_transaction(
             sender_wallet_locked.balance -= amount
             receiver_wallet_locked.balance += (amount - charge_amount)
 
-        # Add the charge to the fee wallet
+        # Add the charge to the fee wallet. Use an atomic SQL increment: a
+        # read-modify-write here would lose fees when transfers run concurrently.
         if charge_amount > 0:
-            fee_wallet.balance += charge_amount
-            fee_wallet.save(update_fields=["balance"])
+            SystemWallet.objects.filter(pk=fee_wallet.pk).update(
+                balance=F("balance") + charge_amount
+            )
 
         sender_wallet_locked.save(update_fields=["balance", "updated_at"])
         receiver_wallet_locked.save(update_fields=["balance", "updated_at"])
@@ -143,8 +153,13 @@ def create_transaction(
             charge_amount=charge_amount,
         )
 
-    # Send a signal after the transaction is successfully committed.
-    transaction_completed.send(sender=Transaction, transaction=new_transaction)
+    # Notify (websocket, webhooks, WhatsApp...) only once the money movement is
+    # durably committed. When called inside an outer atomic block (e.g. merchant
+    # payment approval) this waits for that outer block too, so background
+    # tasks never see a transaction that might still be rolled back.
+    transaction.on_commit(
+        lambda: transaction_completed.send(sender=Transaction, transaction=new_transaction)
+    )
 
     return new_transaction
 

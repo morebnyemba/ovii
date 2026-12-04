@@ -11,6 +11,8 @@ export const useWalletSocket = () => {
   const reconnectAttempts = useRef(0);
   const reconnectTimeout = useRef<NodeJS.Timeout | null>(null);
   const isConnecting = useRef(false);
+  // Lets the reconnect timer call the latest connect() without a self-reference.
+  const connectRef = useRef<() => void>(() => {});
   const maxReconnectAttempts = 5;
   const { accessToken, fetchWallet, fetchTransactions } = useUserStore();
   const { addNotification, fetchNotifications } = useNotificationStore();
@@ -34,7 +36,7 @@ export const useWalletSocket = () => {
     }
 
     isConnecting.current = true;
-    const wsUrl = process.env.NEXT_PUBLIC_WEBSOCKET_URL || 'ws://api.ovii.it.com/ws/wallet/';
+    const wsUrl = process.env.NEXT_PUBLIC_WEBSOCKET_URL || 'wss://api.ovii.it.com/ws/wallet/';
     const fullUrl = `${wsUrl}?token=${accessToken}`;
 
     console.log('Ovii: Connecting to real-time service...');
@@ -98,7 +100,7 @@ export const useWalletSocket = () => {
         
         reconnectTimeout.current = setTimeout(() => {
           reconnectAttempts.current++;
-          connect();
+          connectRef.current();
         }, delay);
       }
     };
@@ -108,6 +110,10 @@ export const useWalletSocket = () => {
       isConnecting.current = false;
     };
   }, [accessToken, fetchWallet, fetchTransactions, addNotification]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   useEffect(() => {
     connect();

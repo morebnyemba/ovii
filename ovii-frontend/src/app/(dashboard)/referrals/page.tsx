@@ -1,23 +1,22 @@
-"use client";
+'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useUserStore } from '@/lib/store/useUserStore';
+import { useCallback, useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FiUsers, FiGift, FiCopy, FiCheck, FiShare2, FiDollarSign, FiClock, FiCheckCircle } from 'react-icons/fi';
-import Skeleton from 'react-loading-skeleton';
-import 'react-loading-skeleton/dist/skeleton.css';
-import api from '@/lib/api';
+import { Check, CheckCircle2, Clock, Copy, Gift, MessageCircle, Share2, Sparkles, UserPlus, Users, Wallet } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api, { unwrapList } from '@/lib/api';
+import { getErrorMessage } from '@/lib/errors';
+import { formatMoney, formatRelativeTime } from '@/lib/format';
+import { useUserStore } from '@/lib/store/useUserStore';
+import { PageHeader } from '@/components/ui/page-header';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
 
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
-};
+/** Mirrors REFERRAL_BONUS_REFERRER / REFERRAL_BONUS_REFERRED in backend settings. */
+const BONUS_YOU = '5.00';
+const BONUS_FRIEND = '2.00';
 
 interface ReferralStats {
   referral_code: string | null;
@@ -29,518 +28,216 @@ interface ReferralStats {
 
 interface Referral {
   id: number;
-  referrer_phone: string;
   referred_phone: string;
   referred_name: string;
-  referral_code: string;
   referrer_bonus: string;
-  referred_bonus: string;
   bonus_status: 'PENDING' | 'CREDITED' | 'EXPIRED';
   created_at: string;
-  credited_at: string | null;
 }
 
-const ReferralSkeleton = () => (
-  <div className="space-y-8">
-    <div className="flex justify-between items-center">
-      <div>
-        <Skeleton width={250} height={40} />
-        <Skeleton width={300} height={20} className="mt-2" />
-      </div>
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      {[1, 2, 3, 4].map((i) => (
-        <div key={i} className="p-6 rounded-2xl shadow-lg bg-white">
-          <Skeleton width={120} height={20} />
-          <Skeleton width={80} height={36} className="mt-2" />
-        </div>
-      ))}
-    </div>
-    <div className="bg-white p-6 rounded-2xl shadow-lg">
-      <Skeleton width={200} height={24} />
-      <Skeleton height={60} className="mt-4" />
-    </div>
-  </div>
-);
-
-const StatCard = ({ 
-  icon: Icon, 
-  label, 
-  value, 
-  color 
-}: { 
-  icon: React.ElementType; 
-  label: string; 
-  value: string | number; 
-  color: string;
-}) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    className="bg-white p-6 rounded-2xl shadow-lg"
-  >
-    <div className="flex items-center gap-3">
-      <div 
-        className="w-10 h-10 rounded-full flex items-center justify-center"
-        style={{ backgroundColor: `${color}20` }}
-      >
-        <Icon className="text-lg" style={{ color }} />
-      </div>
-      <div>
-        <p className="text-sm text-gray-500">{label}</p>
-        <p className="text-2xl font-bold" style={{ color: COLORS.indigo }}>{value}</p>
-      </div>
-    </div>
-  </motion.div>
-);
-
-const getBonusStatusColor = (status: string) => {
-  switch (status) {
-    case 'CREDITED':
-      return COLORS.mint;
-    case 'PENDING':
-      return COLORS.gold;
-    case 'EXPIRED':
-      return COLORS.coral;
-    default:
-      return COLORS.darkIndigo;
-  }
-};
-
-const getBonusStatusIcon = (status: string) => {
-  switch (status) {
-    case 'CREDITED':
-      return FiCheckCircle;
-    case 'PENDING':
-      return FiClock;
-    default:
-      return FiClock;
-  }
-};
+const HOW = [
+  { icon: Share2, title: 'Share your link', body: 'Send it on WhatsApp, SMS or anywhere.' },
+  { icon: UserPlus, title: 'Friend joins', body: `They sign up with your code and get ${formatMoney(BONUS_FRIEND, 'USD')}.` },
+  { icon: Wallet, title: 'You get paid', body: `${formatMoney(BONUS_YOU, 'USD')} lands in your wallet once they’re active.` },
+];
 
 export default function ReferralsPage() {
-  const { _hasHydrated, isAuthenticated } = useUserStore();
+  const { _hasHydrated, isAuthenticated, wallet } = useUserStore();
+  const currency = wallet?.currency ?? 'USD';
   const [stats, setStats] = useState<ReferralStats | null>(null);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [loading, setLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null);
 
-  const fetchReferralData = useCallback(async () => {
-    if (!isAuthenticated) return;
-    
-    setLoading(true);
+  const load = useCallback(async () => {
     try {
-      const [statsResponse, referralsResponse] = await Promise.all([
-        api.get('/users/me/referrals/stats/'),
-        api.get('/users/me/referrals/'),
-      ]);
-      setStats(statsResponse.data);
-      setReferrals(referralsResponse.data);
-    } catch (error) {
-      console.error('Failed to fetch referral data:', error);
-      toast.error('Failed to load referral data');
+      const [s, r] = await Promise.all([api.get('/users/me/referrals/stats/'), api.get('/users/me/referrals/')]);
+      setStats(s.data);
+      setReferrals(unwrapList<Referral>(r.data));
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not load your referrals.'));
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, []);
 
   useEffect(() => {
-    if (_hasHydrated && isAuthenticated) {
-      fetchReferralData();
-    }
-  }, [_hasHydrated, isAuthenticated, fetchReferralData]);
+    if (_hasHydrated && isAuthenticated) load();
+  }, [_hasHydrated, isAuthenticated, load]);
 
-  const generateReferralCode = async () => {
+  const code = stats?.referral_code ?? null;
+  const link = code && typeof window !== 'undefined' ? `${window.location.origin}/register?ref=${encodeURIComponent(code)}` : '';
+  const message = `Join me on Ovii — send, receive and pay instantly. Sign up with my code ${code} and get ${formatMoney(BONUS_FRIEND, currency)}: ${link}`;
+
+  const generate = async () => {
     setGenerating(true);
     try {
-      const response = await api.post('/users/me/referral-code/generate/');
-      setStats(prev => prev ? { ...prev, referral_code: response.data.referral_code } : null);
-      toast.success('Referral code generated successfully!');
-    } catch (error) {
-      console.error('Failed to generate referral code:', error);
-      toast.error('Failed to generate referral code');
+      const { data } = await api.post('/users/me/referral-code/generate/');
+      setStats((prev) => (prev ? { ...prev, referral_code: data.referral_code } : prev));
+      toast.success('Your referral code is ready');
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     } finally {
       setGenerating(false);
     }
   };
 
-  const copyToClipboard = async () => {
-    if (!stats?.referral_code) return;
-    
+  const copy = async (what: 'code' | 'link') => {
     try {
-      await navigator.clipboard.writeText(stats.referral_code);
-      setCopied(true);
-      toast.success('Referral code copied!');
-      setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      console.error('Failed to copy referral code:', error);
-      toast.error('Failed to copy referral code');
+      await navigator.clipboard.writeText(what === 'code' ? code ?? '' : link);
+      setCopied(what);
+      setTimeout(() => setCopied(null), 1600);
+    } catch {
+      toast.error('Could not copy');
     }
   };
 
-  const shareReferralCode = async () => {
-    if (!stats?.referral_code) return;
-    
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://ovii.it.com';
-    const shareData = {
-      title: 'Join Ovii',
-      text: `Join Ovii using my referral code: ${stats.referral_code} and get a welcome bonus!`,
-      url: `${appUrl}/register?ref=${stats.referral_code}`,
-    };
-
-    if (navigator.share && navigator.canShare(shareData)) {
+  const share = async () => {
+    if (navigator.share) {
       try {
-        await navigator.share(shareData);
-      } catch (error) {
-        // AbortError is thrown when user cancels - this is expected behavior
-        if (error instanceof Error && error.name !== 'AbortError') {
-          console.error('Share failed:', error);
-        }
+        await navigator.share({ title: 'Join Ovii', text: message });
+        return;
+      } catch {
+        /* cancelled */
       }
-    } else {
-      // Fallback to copy
-      await copyToClipboard();
     }
+    copy('link');
   };
 
   if (!_hasHydrated || loading) {
-    return <ReferralSkeleton />;
-  }
-
-  if (!isAuthenticated) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-        <p>Please log in to view your referrals.</p>
+      <div className="space-y-6">
+        <Skeleton className="h-9 w-56" />
+        <Skeleton className="h-64 rounded-3xl" />
+        <div className="grid grid-cols-3 gap-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-2xl" />)}</div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <h1 className="text-3xl md:text-4xl font-bold" style={{ color: COLORS.indigo }}>
-          Referral Program
-        </h1>
-        <p className="mt-1" style={{ color: COLORS.darkIndigo }}>
-          Invite friends to Ovii and earn rewards together!
-        </p>
-      </motion.div>
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader title="Rewards" description="Invite friends to Ovii and you both get paid." />
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard 
-          icon={FiUsers} 
-          label="Total Referrals" 
-          value={stats?.total_referrals || 0} 
-          color={COLORS.indigo} 
-        />
-        <StatCard 
-          icon={FiCheckCircle} 
-          label="Credited" 
-          value={stats?.credited_referrals || 0} 
-          color={COLORS.mint} 
-        />
-        <StatCard 
-          icon={FiClock} 
-          label="Pending" 
-          value={stats?.pending_referrals || 0} 
-          color={COLORS.gold} 
-        />
-        <StatCard 
-          icon={FiDollarSign} 
-          label="Total Earnings" 
-          value={`$${stats?.total_earnings || '0.00'}`} 
-          color={COLORS.mint} 
-        />
-      </div>
-
-      {/* Rewards Banner */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.1 }}
-        className="p-6 rounded-2xl shadow-lg"
-        style={{ 
-          background: `linear-gradient(135deg, ${COLORS.indigo} 0%, ${COLORS.darkIndigo} 100%)`,
-          color: COLORS.white
-        }}
-      >
-        <div className="text-center">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.2, type: "spring" }}
-            className="inline-block"
-          >
-            <FiGift className="text-5xl mx-auto mb-4" style={{ color: COLORS.gold }} />
-          </motion.div>
-          <h2 className="text-2xl md:text-3xl font-bold mb-2">
-            Earn $5 for Every Friend You Refer!
-          </h2>
-          <p className="text-lg opacity-90 mb-4">
-            Your friends get $2 welcome bonus too!
-          </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
-            <div className="bg-white/10 backdrop-blur-sm px-6 py-4 rounded-xl text-center">
-              <p className="text-3xl font-bold" style={{ color: COLORS.gold }}>$5</p>
-              <p className="text-sm opacity-80">You Earn</p>
-            </div>
-            <div className="text-2xl opacity-60">+</div>
-            <div className="bg-white/10 backdrop-blur-sm px-6 py-4 rounded-xl text-center">
-              <p className="text-3xl font-bold" style={{ color: COLORS.mint }}>$2</p>
-              <p className="text-sm opacity-80">Friend Gets</p>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Referral Code Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.2 }}
-        className="bg-white p-6 rounded-2xl shadow-lg"
-      >
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      {/* Hero */}
+      <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover sm:p-8">
+        <motion.div
+          aria-hidden
+          className="absolute -right-6 -top-6 text-[9rem] leading-none opacity-10"
+          animate={{ rotate: [0, 8, -6, 0] }}
+          transition={{ duration: 6, repeat: Infinity }}
+        >
+          <Gift className="size-40" />
+        </motion.div>
+        <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <div>
-            <h2 className="text-xl font-bold mb-2" style={{ color: COLORS.indigo }}>
-              Your Referral Code
+            <p className="text-sm font-medium text-ovii-mint">Referral rewards</p>
+            <h2 className="mt-1 text-3xl font-bold tracking-tight sm:text-4xl">
+              You get <span className="text-gradient-gold">{formatMoney(BONUS_YOU, currency)}</span>,<br className="hidden sm:block" /> they get {formatMoney(BONUS_FRIEND, currency)}
             </h2>
-            <p className="text-gray-500 text-sm">
-              Share this code with friends. When they sign up and set their PIN, you both get rewarded instantly!
-            </p>
           </div>
-          {stats?.referral_code ? (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <div 
-                className="flex items-center justify-center px-6 py-3 rounded-xl font-mono text-2xl font-bold tracking-wider"
-                style={{ backgroundColor: COLORS.lightGray, color: COLORS.indigo }}
-              >
-                {stats.referral_code}
-              </div>
-              <div className="flex gap-2">
-                <motion.button
-                  onClick={copyToClipboard}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold transition-colors"
-                  style={{ 
-                    backgroundColor: copied ? COLORS.mint : COLORS.gold,
-                    color: COLORS.indigo 
-                  }}
-                >
-                  {copied ? <FiCheck /> : <FiCopy />}
-                  <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy'}</span>
-                </motion.button>
-                <motion.button
-                  onClick={shareReferralCode}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl font-semibold"
-                  style={{ backgroundColor: COLORS.indigo, color: COLORS.white }}
-                >
-                  <FiShare2 />
-                  <span className="hidden sm:inline">Share</span>
-                </motion.button>
+
+          {code ? (
+            <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm md:min-w-72">
+              <p className="text-xs text-white/60">Your code</p>
+              <div className="mt-1 flex items-center justify-between gap-3">
+                <span className="font-mono text-2xl font-bold tracking-[0.2em]">{code}</span>
+                <button type="button" onClick={() => copy('code')} className="rounded-lg p-2 text-white/80 transition-colors hover:bg-white/10" aria-label="Copy code">
+                  {copied === 'code' ? <Check className="size-5 text-ovii-mint" /> : <Copy className="size-5" />}
+                </button>
               </div>
             </div>
           ) : (
-            <motion.button
-              onClick={generateReferralCode}
-              disabled={generating}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold"
-              style={{ 
-                backgroundColor: generating ? COLORS.lightGray : COLORS.gold,
-                color: COLORS.indigo 
-              }}
-            >
-              <FiGift />
-              {generating ? 'Generating...' : 'Generate Referral Code'}
-            </motion.button>
+            <Button variant="gold" size="lg" onClick={generate} loading={generating}>
+              <Sparkles /> Get my code
+            </Button>
           )}
         </div>
-      </motion.div>
 
-      {/* How It Works */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-        className="bg-white p-6 rounded-2xl shadow-lg"
-      >
-        <h2 className="text-xl font-bold mb-6" style={{ color: COLORS.indigo }}>
-          How It Works - Simple as 1-2-3!
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <motion.div 
-            className="flex flex-col items-center text-center p-4 rounded-xl transition-all hover:shadow-md"
-            whileHover={{ y: -5 }}
-            style={{ backgroundColor: COLORS.lightGray }}
-          >
-            <div 
-              className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-              style={{ backgroundColor: COLORS.gold }}
-            >
-              <FiShare2 className="text-2xl" style={{ color: COLORS.white }} />
-            </div>
-            <div className="text-3xl font-bold mb-2" style={{ color: COLORS.gold }}>1</div>
-            <h3 className="font-bold mb-2" style={{ color: COLORS.indigo }}>Share Your Code</h3>
-            <p className="text-sm text-gray-500">
-              Share your unique referral code with friends via WhatsApp, SMS, or social media.
-            </p>
-          </motion.div>
-          <motion.div 
-            className="flex flex-col items-center text-center p-4 rounded-xl transition-all hover:shadow-md"
-            whileHover={{ y: -5 }}
-            style={{ backgroundColor: COLORS.lightGray }}
-          >
-            <div 
-              className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-              style={{ backgroundColor: COLORS.mint }}
-            >
-              <FiUsers className="text-2xl" style={{ color: COLORS.white }} />
-            </div>
-            <div className="text-3xl font-bold mb-2" style={{ color: COLORS.mint }}>2</div>
-            <h3 className="font-bold mb-2" style={{ color: COLORS.indigo }}>Friend Joins & Sets PIN</h3>
-            <p className="text-sm text-gray-500">
-              Your friend creates an account using your code and completes setup by creating their transaction PIN.
-            </p>
-          </motion.div>
-          <motion.div 
-            className="flex flex-col items-center text-center p-4 rounded-xl transition-all hover:shadow-md"
-            whileHover={{ y: -5 }}
-            style={{ backgroundColor: COLORS.lightGray }}
-          >
-            <div 
-              className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-              style={{ backgroundColor: COLORS.coral }}
-            >
-              <FiGift className="text-2xl" style={{ color: COLORS.white }} />
-            </div>
-            <div className="text-3xl font-bold mb-2" style={{ color: COLORS.coral }}>3</div>
-            <h3 className="font-bold mb-2" style={{ color: COLORS.indigo }}>Both Get Paid Instantly!</h3>
-            <p className="text-sm text-gray-500">
-              You receive <span className="font-bold" style={{ color: COLORS.gold }}>$5</span> and your friend gets <span className="font-bold" style={{ color: COLORS.mint }}>$2</span> credited immediately!
-            </p>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      {/* Earnings Calculator */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.4 }}
-        className="p-6 rounded-2xl"
-        style={{ backgroundColor: `${COLORS.mint}10`, border: `2px solid ${COLORS.mint}30` }}
-      >
-        <div className="text-center">
-          <h2 className="text-xl font-bold mb-4" style={{ color: COLORS.indigo }}>
-            💰 Your Earning Potential
-          </h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              { friends: 5, amount: 25 },
-              { friends: 10, amount: 50 },
-              { friends: 20, amount: 100 },
-              { friends: 50, amount: 250 },
-            ].map((tier) => (
-              <div key={tier.friends} className="bg-white p-4 rounded-xl shadow-sm">
-                <p className="text-2xl font-bold" style={{ color: COLORS.mint }}>${tier.amount}</p>
-                <p className="text-sm text-gray-500">{tier.friends} friends</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-sm text-gray-600">
-            <strong>Unlimited earning potential!</strong> The more friends you refer, the more you earn.
-          </p>
-        </div>
-      </motion.div>
-
-      {/* Referrals List */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.3 }}
-        className="bg-white p-6 rounded-2xl shadow-lg"
-      >
-        <h2 className="text-xl font-bold mb-4" style={{ color: COLORS.indigo }}>
-          Your Referrals
-        </h2>
-        
-        {referrals.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b" style={{ borderColor: COLORS.lightGray }}>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-500">Friend</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-500">Date</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-500">Your Bonus</th>
-                  <th className="text-left py-3 px-4 font-semibold text-gray-500">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {referrals.map((referral, index) => {
-                  const StatusIcon = getBonusStatusIcon(referral.bonus_status);
-                  return (
-                    <motion.tr 
-                      key={referral.id}
-                      initial={{ opacity: 0, x: -20 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.3, delay: index * 0.05 }}
-                      className="border-b hover:bg-gray-50 transition-colors"
-                      style={{ borderColor: COLORS.lightGray }}
-                    >
-                      <td className="py-4 px-4">
-                        <div>
-                          <p className="font-semibold" style={{ color: COLORS.darkIndigo }}>
-                            {referral.referred_name}
-                          </p>
-                          <p className="text-sm text-gray-500">{referral.referred_phone}</p>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 text-gray-500">
-                        {new Date(referral.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="py-4 px-4 font-semibold" style={{ color: COLORS.mint }}>
-                        ${referral.referrer_bonus}
-                      </td>
-                      <td className="py-4 px-4">
-                        <span 
-                          className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium"
-                          style={{ 
-                            backgroundColor: `${getBonusStatusColor(referral.bonus_status)}20`,
-                            color: getBonusStatusColor(referral.bonus_status)
-                          }}
-                        >
-                          <StatusIcon className="text-sm" />
-                          {referral.bonus_status}
-                        </span>
-                      </td>
-                    </motion.tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="text-center py-12">
-            <FiUsers className="mx-auto text-4xl mb-4 opacity-30" style={{ color: COLORS.indigo }} />
-            <p className="text-gray-500 mb-2">No referrals yet</p>
-            <p className="text-sm text-gray-400">
-              Share your referral code to start earning rewards!
-            </p>
+        {code && (
+          <div className="relative mt-6 flex flex-wrap gap-3">
+            <Button variant="gold" onClick={share}><Share2 /> Share invite</Button>
+            <Button asChild variant="glass">
+              <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"><MessageCircle /> WhatsApp</a>
+            </Button>
+            <Button variant="glass" onClick={() => copy('link')}>
+              {copied === 'link' ? <Check className="text-ovii-mint" /> : <Copy />} {copied === 'link' ? 'Link copied' : 'Copy link'}
+            </Button>
           </div>
         )}
-      </motion.div>
+      </section>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { icon: Users, label: 'Invited', value: stats?.total_referrals ?? 0 },
+          { icon: CheckCircle2, label: 'Rewarded', value: stats?.credited_referrals ?? 0 },
+          { icon: Clock, label: 'Pending', value: stats?.pending_referrals ?? 0 },
+          { icon: Wallet, label: 'Earned', value: formatMoney(String(stats?.total_earnings ?? '0'), currency) },
+        ].map((s, i) => (
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className="rounded-2xl border border-border/70 bg-card p-4 shadow-card"
+          >
+            <s.icon className="size-5 text-ovii-mint-dark" />
+            <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        {/* How it works */}
+        <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6 lg:col-span-2">
+          <h3 className="font-semibold text-ovii-indigo">How it works</h3>
+          <ol className="mt-4 space-y-4">
+            {HOW.map((h, i) => (
+              <li key={h.title} className="flex gap-3">
+                <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-ovii-gold/15 text-ovii-indigo">
+                  <h.icon className="size-[18px]" />
+                  <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-ovii-indigo text-[10px] font-bold text-white">{i + 1}</span>
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">{h.title}</span>
+                  <span className="block text-sm text-muted-foreground">{h.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Friends */}
+        <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6 lg:col-span-3">
+          <h3 className="font-semibold text-ovii-indigo">Your invites</h3>
+          {referrals.length === 0 ? (
+            <EmptyState icon={UserPlus} title="No invites yet" description="Friends who join with your code will show up here." className="py-8" />
+          ) : (
+            <ul className="mt-3 divide-y divide-border/60">
+              {referrals.map((r) => (
+                <li key={r.id} className="flex items-center gap-3 py-3">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-sm font-bold text-ovii-indigo">
+                    {(r.referred_name || '?').slice(0, 1).toUpperCase()}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{r.referred_name || r.referred_phone}</span>
+                    <span className="block text-xs text-muted-foreground">Joined {formatRelativeTime(r.created_at)}</span>
+                  </span>
+                  {r.bonus_status === 'CREDITED' ? (
+                    <Badge variant="success">+{formatMoney(r.referrer_bonus, currency)}</Badge>
+                  ) : r.bonus_status === 'PENDING' ? (
+                    <Badge variant="warning">Pending</Badge>
+                  ) : (
+                    <Badge>Expired</Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

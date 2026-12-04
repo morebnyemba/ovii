@@ -27,13 +27,19 @@ export function proxy(request: NextRequest) {
   // Define auth-specific paths that a logged-in user should be redirected away from.
   const authPaths = ['/login', '/register', '/verify-otp'];
 
-  // Check if the current path is a public path
-  const isPublicPath = publicPaths.some(path => request.nextUrl.pathname.startsWith(path));
+  // Check if the current path is a public path. '/' must be matched exactly:
+  // every pathname starts with '/', so a prefix match would make the whole app public.
+  const { pathname } = request.nextUrl;
+  const isPublicPath = publicPaths.some(path =>
+    path === '/' ? pathname === '/' : pathname === path || pathname.startsWith(`${path}/`)
+  );
 
   // If the user is trying to access a protected route without a token,
-  // redirect them to the login page.
+  // redirect them to the login page and remember where they were going.
   if (!accessToken && !isPublicPath) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('redirect', `${pathname}${request.nextUrl.search}`);
+    return NextResponse.redirect(loginUrl);
   }
   
   // If the user is authenticated:

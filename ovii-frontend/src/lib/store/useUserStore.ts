@@ -32,6 +32,20 @@ export interface AgentProfile {
   tier: string;
   is_approved: boolean;
   created_at: string;
+  commission_rate?: string | number | null;
+  business_address?: string;
+  business_registration_number?: string;
+}
+
+export interface MerchantProfile {
+  business_name: string;
+  business_registration_number?: string;
+  website?: string;
+  api_key?: string;
+  webhook_url?: string | null;
+  return_url?: string | null;
+  is_approved: boolean;
+  created_at?: string;
 }
 
 export interface User {
@@ -49,7 +63,8 @@ export interface User {
   address_line_2: string;
   city: string;
   postal_code: string;
-  country: string;
+  /** The API returns { code, name } (django-countries); older data may be a plain code. */
+  country: string | { code: string; name: string } | null;
   date_joined: string;
   created_at: string;
   last_login: string | null;
@@ -58,6 +73,7 @@ export interface User {
   has_set_pin: boolean;
   verification_level: VerificationLevels;
   agent_profile?: AgentProfile;
+  merchant_profile?: MerchantProfile;
 }
 
 export interface Wallet {
@@ -110,7 +126,7 @@ interface UserState {
   fetchWallet: () => Promise<void>;
   fetchUser: () => Promise<void>;
   fetchTransactions: (page?: number) => Promise<void>;
-  sendMoney: (recipient: string, amount: number, pin: string, note?: string) => Promise<boolean>;
+  sendMoney: (recipient: string, amount: string | number, pin: string, note?: string) => Promise<boolean>;
   tokenRefresh: () => Promise<void>;
   setHasHydrated: (state: boolean) => void;
   updateUser: (userData: Partial<User>) => Promise<void>;
@@ -199,10 +215,13 @@ export const useUserStore = create<UserState>()(
           const response = await api.post('/token/refresh/', {
             refresh: currentRefreshToken,
           });
-          const { access, refresh } = response.data;
-          set({ accessToken: access, refreshToken: refresh });
+          const { access, refresh } = response.data as { access: string; refresh?: string };
+          // The refresh response only includes a new refresh token when the
+          // backend rotates them; otherwise keep using the current one.
+          const nextRefresh = refresh ?? currentRefreshToken;
+          set({ accessToken: access, refreshToken: nextRefresh });
           Cookies.set('access_token', access, { expires: 1, secure: process.env.NODE_ENV === 'production' });
-          Cookies.set('refresh_token', refresh, { expires: 7, secure: process.env.NODE_ENV === 'production' });
+          Cookies.set('refresh_token', nextRefresh, { expires: 7, secure: process.env.NODE_ENV === 'production' });
         } catch (error) {
           console.error('Failed to refresh token:', error);
           get().logout();
@@ -280,7 +299,7 @@ export const useUserStore = create<UserState>()(
         }
       },
 
-      sendMoney: async (recipient: string, amount: number, pin: string, note?: string) => {
+      sendMoney: async (recipient: string, amount: string | number, pin: string, note?: string) => {
         set((state) => ({
           loading: { ...state.loading, sendMoney: true },
           error: { ...state.error, sendMoney: null },
@@ -289,7 +308,8 @@ export const useUserStore = create<UserState>()(
           // Correct endpoint is /wallets/transfer/ and it requires a PIN
           const response = await api.post('/wallets/transfer/', {
             destination_phone_number: recipient, // This is the field the serializer expects for input
-            amount,
+            // Send as a string so the backend's DecimalField never sees a float.
+            amount: typeof amount === 'number' ? amount.toFixed(2) : amount,
             pin,
             description: note,
           });
@@ -320,14 +340,16 @@ export const useUserStore = create<UserState>()(
         }
       },
 
+      /**
+       * PATCH only the fields given, then reload the full profile. The update
+       * endpoint returns just the editable subset, so storing its response
+       * directly would wipe name, phone, role etc. from the UI.
+       * Throws on failure so callers can show the error.
+       */
       updateUser: async (userData) => {
         if (!get().isAuthenticated) return;
-        try {
-          const response = await api.patch('/users/me/', userData);
-          set({ user: response.data });
-        } catch (err) {
-          console.error('Failed to update user profile:', err);
-        }
+        await api.patch('/users/me/', userData);
+        await get().fetchUser();
       },
     }),
     {

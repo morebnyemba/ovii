@@ -1,86 +1,113 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
-import { FiTrendingUp, FiSend, FiAlertTriangle, FiUser, FiUserPlus, FiDollarSign, FiArrowUpRight, FiArrowDownLeft, FiGift, FiShield, FiCreditCard, FiBriefcase } from 'react-icons/fi';
-import Skeleton from 'react-loading-skeleton';
-import 'react-loading-skeleton/dist/skeleton.css';
-import { useUserStore } from '@/lib/store/useUserStore';
-import TypedText from '@/components/ui/typed-text';
-import { TYPED_STRINGS, TYPED_TEXT_MIN_HEIGHTS } from '@/lib/constants/typed-text-strings';
+import { motion, type Variants } from 'framer-motion';
+import Decimal from 'decimal.js';
+import {
+  AlertTriangle, ArrowDownLeft, ArrowDownToLine, ArrowUpRight, Banknote, ChevronRight, Eye, EyeOff,
+  Gift, RefreshCw, Send, ShieldCheck, Sparkles, Store, Users, Wallet as WalletIcon,
+} from 'lucide-react';
+import { useUserStore, type Transaction } from '@/lib/store/useUserStore';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
+import { formatMoney, greeting } from '@/lib/format';
+import { cn } from '@/lib/utils';
+import { TransactionRow } from '@/components/transactions/TransactionRow';
+import { ReceiptModal } from '@/components/transactions/ReceiptModal';
+import { usePaymentRequests } from '@/hooks/usePaymentRequests';
 
-const COLORS = {
-  indigo: '#1A1B4B',
-  gold: '#FFC247',
-  mint: '#33D9B2',
-  coral: '#FF6B6B',
-  white: '#FDFDFD',
-  lightGray: '#F3F4F6',
-  darkIndigo: '#0F0F2D',
+const container: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.06 } },
+};
+const item: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
 };
 
-// Skeleton components for better loading states
-const BalanceCardSkeleton = () => (
-  <div className="lg:col-span-2" style={{ backgroundColor: COLORS.lightGray, padding: '1.5rem', borderRadius: '1rem', boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
-    <Skeleton width={120} height={24} />
-    <Skeleton width={200} height={48} className="mt-2" />
-    <div className="mt-8 flex flex-wrap gap-4">
-      <Skeleton width={120} height={48} borderRadius={24} />
-      <Skeleton width={140} height={48} borderRadius={24} />
-    </div>
-  </div>
-);
+const QUICK_ACTIONS = [
+  { label: 'Send', href: '/send', icon: Send, tint: 'bg-ovii-gold/15 text-ovii-gold-dark' },
+  { label: 'Request', href: '/request', icon: ArrowDownToLine, tint: 'bg-ovii-mint/15 text-ovii-mint-dark' },
+  { label: 'Pay', href: '/transfer', icon: Store, tint: 'bg-ovii-indigo/10 text-ovii-indigo' },
+  { label: 'Cash out', href: '/cashout', icon: Banknote, tint: 'bg-ovii-coral/12 text-ovii-coral-dark' },
+] as const;
 
-const QuickActionsSkeleton = () => (
-  <div style={{ backgroundColor: COLORS.white, padding: '1.5rem', borderRadius: '1rem', boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
-    <Skeleton width={120} height={24} />
-    <div className="mt-4 space-y-4">
-      {[1, 2, 3].map((item) => (
-        <div key={item} className="flex items-center gap-3 p-3">
-          <Skeleton circle width={24} height={24} />
-          <Skeleton width={120} height={20} />
-        </div>
-      ))}
-    </div>
-  </div>
-);
+const SHORTCUTS = [
+  { label: 'Beneficiaries', description: 'People you pay often', href: '/beneficiaries', icon: Users },
+  { label: 'Invite friends', description: 'Earn rewards for referrals', href: '/referrals', icon: Gift },
+  { label: 'Verification', description: 'Unlock higher limits', href: '/kyc', icon: ShieldCheck },
+] as const;
 
-const RecentActivitySkeleton = () => (
-  <div style={{ backgroundColor: COLORS.white, padding: '1.5rem', borderRadius: '1rem', boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)' }}>
-    <div className="flex justify-between">
-      <Skeleton width={120} height={24} />
-      <Skeleton width={60} height={20} />
+/** Card shell shared by dashboard sections (defined at module scope so it never remounts). */
+function Panel({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <motion.section
+      variants={item}
+      className={cn('rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6', className)}
+    >
+      {children}
+    </motion.section>
+  );
+}
+
+function summarize(transactions: Transaction[], phone: string | undefined) {
+  let sent = new Decimal(0);
+  let received = new Decimal(0);
+  for (const tx of transactions) {
+    let amount: Decimal;
+    try {
+      amount = new Decimal(tx.amount || 0);
+    } catch {
+      continue;
+    }
+    if (tx.sender === phone) sent = sent.plus(amount);
+    else received = received.plus(amount);
+  }
+  const count = transactions.length;
+  const avg = count ? sent.plus(received).div(count) : new Decimal(0);
+  return { sent, received, net: received.minus(sent), avg, count };
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-6" aria-busy="true" aria-label="Loading your dashboard">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-48" />
+      </div>
+      <Skeleton className="h-56 w-full rounded-3xl" />
+      <div className="grid grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-24 rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Skeleton className="h-80 rounded-3xl lg:col-span-2" />
+        <Skeleton className="h-80 rounded-3xl" />
+      </div>
     </div>
-    <div className="mt-4 space-y-3">
-      {[1, 2, 3].map((item) => (
-        <div key={item} className="flex items-center justify-between p-3">
-          <div className="flex items-center gap-4">
-            <Skeleton circle width={40} height={40} />
-            <div>
-              <Skeleton width={120} height={20} />
-              <Skeleton width={80} height={16} className="mt-1" />
-            </div>
-          </div>
-          <Skeleton width={80} height={20} />
-        </div>
-      ))}
-    </div>
-  </div>
-);
+  );
+}
 
 export default function DashboardPage() {
-  const { user, wallet, transactions, fetchWallet, fetchTransactions, loading, error, isAuthenticated, _hasHydrated } = useUserStore();
+  const {
+    user, wallet, transactions, fetchWallet, fetchTransactions, loading, error, isAuthenticated, _hasHydrated,
+  } = useUserStore();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hideBalance, setHideBalance] = useState(false);
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const { requests: paymentRequests } = usePaymentRequests();
 
   useEffect(() => {
     if (_hasHydrated && isAuthenticated) {
       fetchWallet();
-      if (transactions && transactions.length === 0) {
-        fetchTransactions();
-      }
+      fetchTransactions();
     }
   }, [_hasHydrated, isAuthenticated, fetchWallet, fetchTransactions]);
+
+  const insights = useMemo(() => summarize(transactions ?? [], user?.phone_number), [transactions, user?.phone_number]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -91,539 +118,297 @@ export default function DashboardPage() {
     }
   };
 
-  // Calculate financial insights
-  const getFinancialInsights = () => {
-    if (!transactions || transactions.length === 0 || !user) {
-      return {
-        totalSent: 0,
-        totalReceived: 0,
-        transactionCount: 0,
-        avgTransaction: 0,
-        topSpendingCategory: 'No data yet',
-        monthlyTrend: 'neutral'
-      };
-    }
+  // Only show the full skeleton on first load; background refreshes keep the UI in place.
+  if (!_hasHydrated || (loading.wallet && !wallet)) return <DashboardSkeleton />;
 
-    const userPhone = user?.phone_number;
-    let totalSent = 0;
-    let totalReceived = 0;
-    const transactionCount = transactions.length;
-
-    transactions.forEach(tx => {
-      const amount = parseFloat(tx.amount);
-      const isOutgoing = tx.sender === userPhone;
-      
-      if (isOutgoing) {
-        totalSent += amount;
-      } else {
-        totalReceived += amount;
-      }
-    });
-
-    const avgTransaction = transactionCount > 0 ? (totalSent + totalReceived) / transactionCount : 0;
-    const netFlow = totalReceived - totalSent;
-    const monthlyTrend = netFlow > 0 ? 'positive' : netFlow < 0 ? 'negative' : 'neutral';
-
-    return {
-      totalSent,
-      totalReceived,
-      transactionCount,
-      avgTransaction,
-      netFlow,
-      monthlyTrend
-    };
-  };
-
-  const insights = getFinancialInsights();
-
-  const Card = ({ children, className = '', ...props }: { children: React.ReactNode; className?: string, [key: string]: any }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className={`p-6 rounded-2xl shadow-lg ${className}`}
-      style={{ boxShadow: '0 4px 20px rgba(26, 27, 75, 0.1)', backgroundColor: COLORS.white }}
-      {...props}
-    >
-      {children}
-    </motion.div>
-  );
-
-  // Full page loading state
-  if (!_hasHydrated || loading.wallet) {
+  if (error.wallet && !wallet) {
     return (
-      <div className="space-y-8">
-        <div>
-          <Skeleton width={200} height={36} className="mb-2" />
-          <Skeleton width={180} height={20} />
-        </div>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <BalanceCardSkeleton />
-          <QuickActionsSkeleton />
-        </div>
-        
-        <RecentActivitySkeleton />
-      </div>
+      <EmptyState
+        className="min-h-[60vh]"
+        tone="danger"
+        icon={AlertTriangle}
+        title="We couldn't load your wallet"
+        description={`${error.wallet}. Check your connection and try again.`}
+        action={
+          <Button variant="gold" onClick={() => fetchWallet()}>
+            <RefreshCw /> Try again
+          </Button>
+        }
+      />
     );
   }
 
-  if (error.wallet) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-        <FiAlertTriangle className="text-4xl" style={{ color: COLORS.coral }} />
-        <p className="mt-4 text-lg" style={{ color: COLORS.indigo }}>Error: {error.wallet}</p>
-        <p className="text-sm" style={{ color: COLORS.darkIndigo }}>We couldn't load your dashboard. Please try again later.</p>
-        <button
-          onClick={() => fetchWallet()}
-          className="mt-4 font-bold py-2 px-6 rounded-md transition-colors"
-          style={{ 
-            backgroundColor: COLORS.gold,
-            color: COLORS.indigo,
-            boxShadow: '0 2px 10px rgba(255, 194, 71, 0.3)'
-          }}
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-  
   if (!wallet) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-        <FiAlertTriangle className="text-4xl" style={{ color: COLORS.gold }} />
-        <p className="mt-4 text-lg" style={{ color: COLORS.indigo }}>No wallet found for your account.</p>
-        <p className="text-sm" style={{ color: COLORS.darkIndigo }}>It may still be being created. Please refresh in a moment.</p>
-      </div>
+      <EmptyState
+        className="min-h-[60vh]"
+        icon={WalletIcon}
+        title="Your wallet is being set up"
+        description="This usually takes a few seconds. Refresh in a moment."
+        action={
+          <Button variant="outline" onClick={handleRefresh} loading={isRefreshing}>
+            Refresh
+          </Button>
+        }
+      />
     );
   }
 
+  const currency = wallet.currency;
+  const recent = (transactions ?? []).slice(0, 5);
+  const kycLevel = Number(user?.verification_level ?? 0);
+
   return (
-    <div className="space-y-8">
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }} 
-        animate={{ opacity: 1, y: 0 }} 
-        transition={{ duration: 0.5 }}
-        className="flex justify-between items-start"
-      >
-        <div>
-          <h1 className="text-3xl md:text-4xl font-bold" style={{ color: COLORS.indigo }}>
-            Welcome back, {user?.first_name || 'User'}!
+    <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
+      {/* Greeting */}
+      <motion.div variants={item} className="flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-muted-foreground">{greeting()},</p>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-ovii-indigo sm:text-3xl">
+            {user?.first_name || 'there'} <span aria-hidden>👋</span>
           </h1>
-          <p className="mt-1" style={{ color: COLORS.darkIndigo, minHeight: TYPED_TEXT_MIN_HEIGHTS.standard }}>
-            <TypedText
-              strings={TYPED_STRINGS.dashboard.welcome}
-              speed={50}
-              backSpeed={30}
-              backDelay={3000}
-              loop={true}
-              showCursor={false}
-            />
-          </p>
         </div>
-        <button 
-          onClick={handleRefresh}
-          disabled={isRefreshing}
-          className="text-sm font-medium px-3 py-1 rounded-full transition-colors"
-          style={{ 
-            color: COLORS.gold,
-            backgroundColor: isRefreshing ? COLORS.lightGray : 'transparent',
-          }}
-        >
-          {isRefreshing ? 'Refreshing...' : 'Refresh'}
-        </button>
+        <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} aria-label="Refresh balance and activity">
+          <RefreshCw className={cn(isRefreshing && 'animate-spin')} />
+          <span className="hidden sm:inline">{isRefreshing ? 'Refreshing' : 'Refresh'}</span>
+        </Button>
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Balance Card */}
-        <Card className="lg:col-span-2" style={{ 
-          background: `linear-gradient(135deg, ${COLORS.indigo} 0%, ${COLORS.darkIndigo} 100%)`,
-          color: COLORS.white
-        }}>
-          <div className="flex justify-between items-start">
-            <div>
-              <p className="text-lg opacity-90">Total Balance</p>
-              {loading.wallet && (
-                <Skeleton width={80} height={20} />
-              )}
-            </div>
-            <motion.div
-              animate={{ rotate: [0, 10, -10, 0] }}
-              transition={{ duration: 2, repeat: Infinity, repeatDelay: 5 }}
-            >
-              <FiTrendingUp className="text-2xl" style={{ color: COLORS.gold }} />
-            </motion.div>
-          </div>
-          <motion.p 
-            className="text-4xl md:text-5xl font-bold mt-2"
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.5 }}
+      {/* Pending merchant payment requests */}
+      {paymentRequests.length > 0 && (
+        <motion.div variants={item}>
+          <Link
+            href="/payments"
+            className="group flex items-center gap-4 rounded-3xl border border-ovii-gold/50 bg-ovii-gold/12 p-4 transition-colors hover:bg-ovii-gold/20"
           >
-            {wallet.currency} {parseFloat(wallet.balance).toFixed(2)}
-          </motion.p>
-          
-          {/* Quick Balance Insights */}
-          {transactions && transactions.length > 0 && (
-            <motion.div 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="mt-4 grid grid-cols-2 gap-3"
-            >
-              <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
-                <p className="text-xs opacity-70">This Month</p>
-                <p className="text-lg font-bold" style={{ color: COLORS.mint }}>
-                  +{wallet.currency} {insights.totalReceived.toFixed(2)}
-                </p>
-                <p className="text-xs opacity-70">Received</p>
-              </div>
-              <div className="bg-white/10 backdrop-blur-sm p-3 rounded-xl">
-                <p className="text-xs opacity-70">This Month</p>
-                <p className="text-lg font-bold" style={{ color: COLORS.coral }}>
-                  -{wallet.currency} {insights.totalSent.toFixed(2)}
-                </p>
-                <p className="text-xs opacity-70">Sent</p>
-              </div>
-            </motion.div>
-          )}
-          
-          <div className="mt-8 flex flex-wrap gap-3 md:gap-4">
-            <Link href="/send">
-              <motion.div 
-                whileHover={{ scale: 1.05, boxShadow: '0 8px 20px rgba(255, 194, 71, 0.3)' }} 
-                whileTap={{ scale: 0.95 }} 
-                className="flex cursor-pointer items-center gap-2 font-bold py-3 px-5 md:px-6 rounded-full shadow-md whitespace-nowrap"
-                style={{ 
-                  backgroundColor: COLORS.gold,
-                  color: COLORS.indigo
-                }}
-              >
-                <FiSend className="text-lg" />
-                <span>Send Money</span>
-              </motion.div>
-            </Link>
-            <Link href="/request">
-              <motion.div 
-                whileHover={{ scale: 1.05, boxShadow: '0 8px 20px rgba(51, 217, 178, 0.3)' }} 
-                whileTap={{ scale: 0.95 }} 
-                className="flex cursor-pointer items-center gap-2 font-bold py-3 px-5 md:px-6 rounded-full shadow-md whitespace-nowrap"
-                style={{ 
-                  backgroundColor: COLORS.mint,
-                  color: COLORS.indigo
-                }}
-              >
-                <FiDollarSign className="text-lg" />
-                <span>Request Money</span>
-              </motion.div>
-            </Link>
-          </div>
-        </Card>
-
-        {/* Quick Actions Card */}
-        <Card>
-          <h2 className="font-bold text-lg" style={{ color: COLORS.indigo }}>Quick Actions</h2>
-          <ul className="mt-4 space-y-4">
-            <li>
-              <Link 
-                href="/transfer" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiCreditCard className="text-lg" style={{ color: COLORS.mint }} />
-                </motion.div>
-                <span>Pay Merchant</span>
-              </Link>
-            </li>
-            <li>
-              <Link 
-                href="/cashout" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiBriefcase className="text-lg" style={{ color: COLORS.coral }} />
-                </motion.div>
-                <span>Cash Out</span>
-              </Link>
-            </li>
-            <li>
-              <Link 
-                href="/history" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiTrendingUp className="text-lg" style={{ color: COLORS.gold }} />
-                </motion.div>
-                <span>Transaction History</span>
-              </Link>
-            </li>
-            <li>
-              <Link 
-                href="/beneficiaries" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiUserPlus className="text-lg" style={{ color: COLORS.mint }} />
-                </motion.div>
-                <span>Add Beneficiary</span>
-              </Link>
-            </li>
-            <li>
-              <Link 
-                href="/referrals" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiGift className="text-lg" style={{ color: COLORS.gold }} />
-                </motion.div>
-                <span>Invite Friends</span>
-              </Link>
-            </li>
-            <li>
-              <Link 
-                href="/kyc" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiShield className="text-lg" style={{ color: COLORS.indigo }} />
-                </motion.div>
-                <span>KYC Verification</span>
-              </Link>
-            </li>
-            <li>
-              <Link 
-                href="/profile" 
-                className="flex items-center gap-3 p-3 rounded-lg transition-all hover:bg-indigo-50 hover:scale-[1.02]"
-                style={{ color: COLORS.darkIndigo }}
-              >
-                <motion.div whileHover={{ rotate: 15 }}>
-                  <FiUser className="text-lg" style={{ color: COLORS.coral }} />
-                </motion.div>
-                <span>My Profile</span>
-              </Link>
-            </li>
-          </ul>
-        </Card>
-      </div>
-
-      {/* Financial Insights Section */}
-      {transactions && transactions.length > 0 && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <Card>
-            <h2 className="font-bold text-lg mb-4" style={{ color: COLORS.indigo }}>
-              💡 Your Financial Insights
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <motion.div 
-                whileHover={{ scale: 1.05 }}
-                className="p-4 rounded-xl"
-                style={{ backgroundColor: COLORS.lightGray }}
-              >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: COLORS.mint }}>
-                    <FiTrendingUp style={{ color: COLORS.white }} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Net Flow</p>
-                    <p className={`text-xl font-bold ${insights.monthlyTrend === 'positive' ? 'text-green-500' : insights.monthlyTrend === 'negative' ? 'text-red-500' : 'text-gray-500'}`}>
-                      {insights.monthlyTrend === 'positive' ? '+' : insights.monthlyTrend === 'negative' ? '-' : ''}
-                      {wallet.currency} {Math.abs(insights.netFlow || 0).toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm text-gray-600">
-                  {insights.monthlyTrend === 'positive' 
-                    ? "You&apos;re receiving more than you&apos;re spending! 🎉" 
-                    : insights.monthlyTrend === 'negative' 
-                    ? "You&apos;re spending more than receiving this month"
-                    : "Balanced spending this month"}
-                </p>
-              </motion.div>
-
-              <motion.div 
-                whileHover={{ scale: 1.05 }}
-                className="p-4 rounded-xl"
-                style={{ backgroundColor: COLORS.lightGray }}
-              >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: COLORS.gold }}>
-                    <FiDollarSign style={{ color: COLORS.white }} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Avg Transaction</p>
-                    <p className="text-xl font-bold" style={{ color: COLORS.indigo }}>
-                      {wallet.currency} {insights.avgTransaction.toFixed(2)}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-xs text-gray-600">
-                  Your typical transaction size
-                </p>
-              </motion.div>
-
-              <motion.div 
-                whileHover={{ scale: 1.05 }}
-                className="p-4 rounded-xl"
-                style={{ backgroundColor: COLORS.lightGray }}
-              >
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ backgroundColor: COLORS.coral }}>
-                    <FiTrendingUp style={{ color: COLORS.white }} />
-                  </div>
-                  <div>
-                    <p className="text-xs text-gray-500">Total Transactions</p>
-                    <p className="text-xl font-bold" style={{ color: COLORS.indigo }}>
-                      {insights.transactionCount}
-                    </p>
-                  </div>
-                </div>
-                <p className="text-xs text-gray-600">
-                  Activity this period
-                </p>
-              </motion.div>
-            </div>
-
-            {/* Personalized Recommendation */}
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="mt-4 p-4 rounded-xl"
-              style={{ backgroundColor: `${COLORS.mint}10`, border: `1px solid ${COLORS.mint}30` }}
-            >
-              <p className="text-sm font-semibold mb-1" style={{ color: COLORS.indigo }}>
-                💎 Smart Tip
-              </p>
-              <p className="text-sm text-gray-600">
-                {insights.monthlyTrend === 'negative' 
-                  ? "Consider setting spending alerts to help manage your cash flow better."
-                  : insights.totalReceived > 1000
-                  ? "Great activity! Upgrade your KYC level to unlock higher transaction limits."
-                  : "Invite friends to earn $5 per referral and grow your balance!"}
-              </p>
-            </motion.div>
-          </Card>
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-ovii-gold text-ovii-indigo">
+              <Store className="size-5" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-ovii-indigo">
+                {paymentRequests.length === 1
+                  ? `${paymentRequests[0].merchant_name ?? 'A merchant'} requested ${formatMoney(paymentRequests[0].amount, wallet.currency)}`
+                  : `${paymentRequests.length} payment requests waiting`}
+              </span>
+              <span className="block text-sm text-ovii-indigo/70">Review and approve with your PIN</span>
+            </span>
+            <ChevronRight className="size-5 text-ovii-indigo transition-transform group-hover:translate-x-0.5" />
+          </Link>
         </motion.div>
       )}
 
-      {/* Recent Activity Card */}
-      <Card>
-        <div className="flex justify-between items-center">
-          <h2 className="font-bold text-lg" style={{ color: COLORS.indigo }}>Recent Activity</h2>
-          <div className="flex items-center gap-2">
-            {loading.transactions && (
-              <Skeleton width={80} height={20} />
+      {/* Balance card */}
+      <motion.section
+        variants={item}
+        className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover sm:p-8"
+      >
+        <div className="bg-grid-faint pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
+        <div className="relative">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2 text-sm font-medium text-white/70">
+              <WalletIcon className="size-4" /> Available balance
+            </span>
+            <div className="flex items-center gap-2">
+              {kycLevel > 0 && (
+                <span className="hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-ovii-mint sm:inline-flex">
+                  <ShieldCheck className="size-3.5" /> Verified L{kycLevel}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setHideBalance((v) => !v)}
+                className="rounded-lg p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
+                aria-pressed={hideBalance}
+              >
+                {hideBalance ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+              </button>
+            </div>
+          </div>
+
+          <motion.p
+            key={wallet.balance}
+            initial={{ opacity: 0.4, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-3 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl"
+          >
+            {hideBalance ? (
+              <span aria-label="Balance hidden">{currency} ••••••</span>
+            ) : (
+              <>
+                <span className="mr-2 align-top text-lg font-semibold text-white/60 sm:text-xl">{currency}</span>
+                {formatMoney(wallet.balance, currency, { hideCurrency: true })}
+              </>
             )}
-            <Link 
-              href="/history" 
-              className="text-sm font-medium"
-              style={{ color: COLORS.gold }}
-            >
-              View All
-            </Link>
+          </motion.p>
+
+          {insights.count > 0 && (
+            <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-white/[0.08] p-3 backdrop-blur-sm">
+                <p className="flex items-center gap-1 text-xs text-white/60">
+                  <ArrowDownLeft className="size-3.5 text-ovii-mint" /> Money in
+                </p>
+                <p className="mt-1 font-semibold tabular-nums text-ovii-mint">
+                  {hideBalance ? '••••' : formatMoney(insights.received.toFixed(2), currency)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-white/[0.08] p-3 backdrop-blur-sm">
+                <p className="flex items-center gap-1 text-xs text-white/60">
+                  <ArrowUpRight className="size-3.5 text-ovii-coral" /> Money out
+                </p>
+                <p className="mt-1 font-semibold tabular-nums text-[#ff9b9b]">
+                  {hideBalance ? '••••' : formatMoney(insights.sent.toFixed(2), currency)}
+                </p>
+              </div>
+              <p className="col-span-2 text-[11px] text-white/45">Based on your {insights.count} most recent transactions</p>
+            </div>
+          )}
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button asChild variant="gold" size="lg">
+              <Link href="/send">
+                <Send /> Send money
+              </Link>
+            </Button>
+            <Button asChild variant="glass" size="lg">
+              <Link href="/request">
+                <ArrowDownToLine /> Request
+              </Link>
+            </Button>
           </div>
         </div>
-        
-        {loading.transactions ? (
-          <div className="mt-4 space-y-3">
-            {[1, 2, 3].map((item) => (
-              <div key={item} className="flex items-center justify-between p-3">
-                <div className="flex items-center gap-4">
-                  <Skeleton circle width={40} height={40} />
-                  <div>
-                    <Skeleton width={120} height={20} />
-                    <Skeleton width={80} height={16} className="mt-1" />
-                  </div>
-                </div>
-                <Skeleton width={60} height={20} />
-              </div>
-            ))}
+      </motion.section>
+
+      {/* Quick actions */}
+      <motion.div variants={item} className="grid grid-cols-4 gap-2 sm:gap-3">
+        {QUICK_ACTIONS.map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className="group flex flex-col items-center gap-2 rounded-2xl border border-border/70 bg-card px-2 py-4 text-center shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
+          >
+            <span className={cn('flex size-11 items-center justify-center rounded-2xl transition-transform group-hover:scale-110', a.tint)}>
+              <a.icon className="size-5" />
+            </span>
+            <span className="text-xs font-semibold text-foreground sm:text-sm">{a.label}</span>
+          </Link>
+        ))}
+      </motion.div>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Recent activity */}
+        <Panel className="lg:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-ovii-indigo">Recent activity</h2>
+            <Link href="/history" className="flex items-center text-sm font-semibold text-ovii-indigo/70 hover:text-ovii-indigo">
+              See all <ChevronRight className="size-4" />
+            </Link>
           </div>
-        ) : error.transactions ? (
-          <div className="mt-4 text-center py-8 flex flex-col items-center justify-center" style={{ color: COLORS.coral }}>
-            <FiAlertTriangle className="text-3xl opacity-50" />
-            <p className="mt-2 font-semibold">{error.transactions}</p>
-            <button 
-              onClick={() => fetchTransactions()} 
-              className="mt-2 text-sm font-bold py-1 px-3 rounded-full"
-              style={{ 
-                backgroundColor: COLORS.lightGray,
-                color: COLORS.indigo
-              }}
-            >
-              Try again
-            </button>
-          </div>
-        ) : transactions.length > 0 ? (
-          <ul className="mt-4 space-y-3">
-            {transactions.slice(0, 3).map((tx, index) => {
-              // Determine if this is an outgoing or incoming transaction
-              const userPhone = user?.phone_number;
-              const isOutgoing = tx.sender === userPhone;
-              
-              return (
-              <motion.li
-                key={tx.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.3, delay: index * 0.1 }}
-                whileHover={{ scale: 1.02, backgroundColor: COLORS.lightGray }}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-3 rounded-lg transition-all gap-2"
-              >
-                <div className="flex items-center gap-4 flex-1 min-w-0">
-                  <div className={`flex items-center justify-center w-10 h-10 rounded-full flex-shrink-0 ${isOutgoing ? 'bg-red-100' : 'bg-green-100'}`}>
-                    {isOutgoing ? (
-                      <FiArrowUpRight style={{ color: COLORS.coral }} />
-                    ) : (
-                      <FiArrowDownLeft style={{ color: COLORS.mint }} />
-                    )}
+
+          {loading.transactions && recent.length === 0 ? (
+            <ul className="space-y-2">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="flex items-center gap-3 px-2 py-3">
+                  <Skeleton className="size-11 rounded-2xl" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-4 w-40" />
+                    <Skeleton className="h-3 w-24" />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold truncate" style={{ color: COLORS.darkIndigo }}>
-                      {isOutgoing ? 'Sent to' : 'Received from'} {isOutgoing ? (tx.receiver || 'Unknown') : (tx.sender || 'Unknown')}
-                    </p>
-                    <p className="text-sm text-gray-500">{new Date(tx.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
-                    {tx.transaction_reference && (
-                      <p className="text-xs text-gray-400 mt-1">Ref: {tx.transaction_reference}</p>
+                  <Skeleton className="h-4 w-20" />
+                </li>
+              ))}
+            </ul>
+          ) : error.transactions && recent.length === 0 ? (
+            <EmptyState
+              tone="danger"
+              icon={AlertTriangle}
+              title="Couldn't load your activity"
+              description={error.transactions}
+              action={
+                <Button variant="outline" size="sm" onClick={() => fetchTransactions()}>
+                  Try again
+                </Button>
+              }
+            />
+          ) : recent.length > 0 ? (
+            <ul className="-mx-2 divide-y divide-border/50 sm:-mx-3">
+              {recent.map((tx) => (
+                <li key={tx.id}>
+                  <TransactionRow tx={tx} myPhone={user?.phone_number} currency={currency} onSelect={setSelectedTx} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Sparkles}
+              title="No transactions yet"
+              description="Send or receive money and it will show up here instantly."
+              action={
+                <Button asChild variant="gold" size="sm">
+                  <Link href="/send">Make your first transfer</Link>
+                </Button>
+              }
+            />
+          )}
+        </Panel>
+
+        <div className="space-y-6">
+          {/* Insights */}
+          {insights.count > 0 && (
+            <Panel>
+              <h2 className="text-lg font-semibold text-ovii-indigo">Insights</h2>
+              <dl className="mt-4 grid grid-cols-2 gap-3">
+                <div className="rounded-2xl bg-secondary/70 p-3">
+                  <dt className="text-xs text-muted-foreground">Net flow</dt>
+                  <dd
+                    className={cn(
+                      'mt-1 font-semibold tabular-nums',
+                      insights.net.isPositive() && !insights.net.isZero() ? 'text-success' : insights.net.isNegative() ? 'text-destructive' : 'text-foreground'
                     )}
-                  </div>
+                  >
+                    {formatMoney(insights.net.toFixed(2), currency, { signed: true })}
+                  </dd>
                 </div>
-                <p className={`font-bold flex-shrink-0 ${isOutgoing ? 'text-red-500' : 'text-green-500'}`}>
-                  {isOutgoing ? '-' : '+'} {wallet.currency} {tx.amount}
+                <div className="rounded-2xl bg-secondary/70 p-3">
+                  <dt className="text-xs text-muted-foreground">Avg. size</dt>
+                  <dd className="mt-1 font-semibold tabular-nums text-foreground">{formatMoney(insights.avg.toFixed(2), currency)}</dd>
+                </div>
+              </dl>
+              <div className="mt-4 flex gap-3 rounded-2xl border border-ovii-mint/30 bg-ovii-mint/[0.07] p-3">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-ovii-mint-dark" />
+                <p className="text-sm text-muted-foreground">
+                  {insights.net.isNegative()
+                    ? 'More is going out than coming in lately. Keep an eye on your cash flow.'
+                    : kycLevel < 2
+                      ? 'Complete your verification to unlock higher transaction limits.'
+                      : 'Invite friends to Ovii and earn rewards when they join.'}
                 </p>
-              </motion.li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="mt-4 text-center py-8" style={{ color: COLORS.darkIndigo }}>
-            <FiTrendingUp className="mx-auto text-3xl opacity-30" />
-            <p className="mt-2">Your recent transactions will appear here</p>
-            <button 
-              onClick={() => fetchTransactions()} 
-              className="mt-4 text-sm font-medium py-2 px-4 rounded-full"
-              style={{ 
-                backgroundColor: COLORS.lightGray,
-                color: COLORS.indigo
-              }}
-            >
-              Check for new transactions
-            </button>
-          </div>
-        )}
-      </Card>
-    </div>
+              </div>
+            </Panel>
+          )}
+
+          {/* Shortcuts */}
+          <Panel className="p-2 sm:p-2">
+            <ul>
+              {SHORTCUTS.map((s) => (
+                <li key={s.href}>
+                  <Link href={s.href} className="group flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-secondary/70">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-ovii-indigo">
+                      <s.icon className="size-[18px]" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-foreground">{s.label}</span>
+                      <span className="block text-xs text-muted-foreground">{s.description}</span>
+                    </span>
+                    <ChevronRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      </div>
+      <ReceiptModal tx={selectedTx} myPhone={user?.phone_number} currency={currency} onClose={() => setSelectedTx(null)} />
+    </motion.div>
   );
 }
-
