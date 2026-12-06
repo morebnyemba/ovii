@@ -165,7 +165,7 @@ export default function DashboardPage() {
         <div className="min-w-0">
           <p className="text-sm font-medium text-muted-foreground">{greeting()},</p>
           <h1 className="truncate text-2xl font-bold tracking-tight text-ovii-indigo sm:text-3xl">
-            {user?.first_name || 'there'} <span aria-hidden>👋</span>
+            {user?.first_name || 'there'}
           </h1>
         </div>
         <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} aria-label="Refresh balance and activity">

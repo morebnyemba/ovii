@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { SiteIcon } from './SiteIcon';
 import { AuthColumn, PageIntro, SafetyNote } from './SiteChrome';
 
 const RESEND_SECONDS = 30;
@@ -57,7 +58,7 @@ export function OtpStep({
     <>
       <PageIntro eyebrow="Verification" title="Verify it’s" accent="you." sub="Enter the 6-digit code we sent to your phone." />
       <AuthColumn>
-        <div className="ring sm" aria-hidden="true">🔐</div>
+        <div className="ring sm"><SiteIcon name="shieldCheck" /></div>
         <form className="f" noValidate onSubmit={submit}>
           <label>
             One-time code
@@ -78,7 +79,7 @@ export function OtpStep({
           {error && <p className="err" role="alert">{error}</p>}
           <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Verify →</button>
         </form>
-        <div className="calm"><span>⏱️ Codes expire quickly, so use it now</span></div>
+        <div className="calm"><span><SiteIcon name="timer" />Codes expire quickly, so use it now</span></div>
         <p style={{ marginTop: 22 }}>
           Didn’t get a code?{' '}
           {countdown > 0 ? <span>Resend in {countdown}s</span> : <a href="#" onClick={resend}>Resend</a>}

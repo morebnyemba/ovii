@@ -8,6 +8,7 @@ import { formatPhoneInput, PHONE_HINT, toE164 } from '@/lib/phone';
 import { useUserStore } from '@/lib/store/useUserStore';
 import { useCsrf } from '@/hooks/useCsrf';
 import { OtpStep } from '@/components/site/OtpStep';
+import { SiteIcon } from '@/components/site/SiteIcon';
 import { AuthColumn, PageIntro, SafetyNote } from '@/components/site/SiteChrome';
 
 const REFERRAL_MAX = 10;
@@ -96,7 +97,7 @@ export default function RegisterPage() {
     <>
       <PageIntro eyebrow="Open account" title="Let’s get you" accent="moving." sub="A few minutes, no stress. We’ll guide you through every step." />
       <AuthColumn>
-        <div className="ring sm" aria-hidden="true">👋🏾</div>
+        <div className="ring sm"><SiteIcon name="userPlus" /></div>
         <form className="f" onSubmit={start}>
           <label>First name<input name="first_name" type="text" autoComplete="given-name" required value={form.first_name} onChange={set('first_name')} /></label>
           <label>Last name<input name="last_name" type="text" autoComplete="family-name" required value={form.last_name} onChange={set('last_name')} /></label>
@@ -114,9 +115,9 @@ export default function RegisterPage() {
             <span>I am 18 or older and I agree to the <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</span>
           </label>
           {error && <p className="err" role="alert">{error}</p>}
-          <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Create my account 🖤</button>
+          <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Create my account →</button>
         </form>
-        <div className="calm"><span>🔒 Your PIN stays yours</span><span>⚡ Takes a few minutes</span><span>🙌🏾 Free to open</span></div>
+        <div className="calm"><span><SiteIcon name="lock" />Your PIN stays yours</span><span><SiteIcon name="bolt" />Takes a few minutes</span><span><SiteIcon name="check" />Free to open</span></div>
         <p style={{ marginTop: 22 }}>Already have an account? <a href="/login">Log in</a></p>
         <SafetyNote />
       </AuthColumn>

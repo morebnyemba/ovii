@@ -35,6 +35,8 @@ export default function GlobalNotFound() {
           </div>
         </main>
         <SiteFooter />
+        {/* Same script as the static pages: nav state, mobile menu. */}
+        <script src="/assets/ovii.js" defer />
       </body>
     </html>
   );

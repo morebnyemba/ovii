@@ -8,6 +8,7 @@ import { formatPhoneInput, PHONE_HINT, toE164 } from '@/lib/phone';
 import { useUserStore } from '@/lib/store/useUserStore';
 import { useCsrf } from '@/hooks/useCsrf';
 import { OtpStep } from '@/components/site/OtpStep';
+import { SiteIcon } from '@/components/site/SiteIcon';
 import { AuthColumn, PageIntro, SafetyNote } from '@/components/site/SiteChrome';
 
 /** Only same-origin relative paths, so ?redirect= can't become an open redirect. */
@@ -66,7 +67,7 @@ export default function LoginPage() {
     <>
       <PageIntro eyebrow="Log in" title="Welcome" accent="back." sub="Good to see you. Pick up where you left off." />
       <AuthColumn>
-        <div className="ring sm" aria-hidden="true">😊</div>
+        <div className="ring sm"><SiteIcon name="signIn" /></div>
         <form className="f" noValidate onSubmit={submitPhone}>
           <label>
             Mobile number
@@ -83,9 +84,9 @@ export default function LoginPage() {
             />
           </label>
           {error && <p className="err" role="alert">{error}</p>}
-          <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Log in 🙂</button>
+          <button className="btn" type="submit" disabled={busy} aria-busy={busy}>Log in →</button>
         </form>
-        <div className="calm"><span>🔒 Ovii never asks for your PIN</span></div>
+        <div className="calm"><span><SiteIcon name="lock" />Ovii never asks for your PIN</span></div>
         <p style={{ marginTop: 22 }}>New to Ovii? <a href="/register">Open an account</a></p>
         <SafetyNote />
       </AuthColumn>

@@ -155,7 +155,7 @@ export default function BeneficiariesPage() {
                     aria-label={`Remove ${b.name}`}
                     onClick={() => {
                       remove(userId, b.id);
-                      toast(`${b.name} removed`, { icon: '🗑️' });
+                      toast(`${b.name} removed`, { icon: <Trash2 className="size-4 text-muted-foreground" /> });
                     }}
                   >
                     <Trash2 className="text-muted-foreground" />

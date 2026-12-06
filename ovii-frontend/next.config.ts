@@ -46,6 +46,17 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Static site assets aren't fingerprinted, so cache briefly and revalidate in
+      // the background: repeat visits on slow data skip the round trip, and a
+      // design change still shows within minutes.
+      {
+        source: "/assets/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=600, stale-while-revalidate=86400" }],
+      },
+      {
+        source: "/og-image.png",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
       {
         source: "/(.*)",
         headers: [

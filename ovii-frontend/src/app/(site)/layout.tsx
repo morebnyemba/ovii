@@ -44,6 +44,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main id="main">{children}</main>
         <SiteFooter />
+        {/* Same script as the static pages: nav state, mobile menu. */}
+        <script src="/assets/ovii.js" defer />
       </body>
     </html>
   );

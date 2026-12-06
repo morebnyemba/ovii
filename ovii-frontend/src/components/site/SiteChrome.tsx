@@ -1,3 +1,7 @@
+'use client';
+
+import { usePathname } from 'next/navigation';
+
 /**
  * Header and footer for the React account screens, identical to the markup in
  * public/site/*.html. When the nav or footer changes there, change it here too.
@@ -17,19 +21,21 @@ const NAV = [
 ] as const;
 
 export function SiteHeader() {
+  const path = usePathname();
+  const cur = (href: string) => (href === path ? ('page' as const) : undefined);
   return (
     <header>
       <div className="w">
         <nav>
           <a className="logo" href="/">OVII</a>
           <div className="links">
-            {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+            {NAV.map(([href, label]) => <a key={href} href={href} aria-current={cur(href)}>{label}</a>)}
             <a className="btn s" href="/register">Open account</a>
           </div>
           <details className="mnav">
             <summary>Menu</summary>
             <div>
-              {NAV.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+              {NAV.map(([href, label]) => <a key={href} href={href} aria-current={cur(href)}>{label}</a>)}
               <a href="/register" style={{ color: 'var(--acc)', fontWeight: 700 }}>Open account →</a>
             </div>
           </details>
@@ -89,7 +95,7 @@ export function PageIntro({ eyebrow, title, accent, sub }: { eyebrow: string; ti
 /** Narrow centred column under the intro (`.auth` in ovii.css). */
 export function AuthColumn({ children }: { children: React.ReactNode }) {
   return (
-    <section style={{ paddingTop: 0, border: 0 }}>
+    <section className="flush">
       <div className="w"><div className="auth">{children}</div></div>
     </section>
   );

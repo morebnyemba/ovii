@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useCallback } from 'react';
+import { createElement, useEffect, useRef, useCallback } from 'react';
+import { Bell, Inbox } from 'lucide-react';
 import { useUserStore } from '@/lib/store/useUserStore';
 import { useNotificationStore } from '@/lib/store/useNotificationStore';
 import toast from 'react-hot-toast';
@@ -57,7 +58,7 @@ export const useWalletSocket = () => {
           // Show a success toast with the message from the backend signal.
           toast.success(parsedEvent.data.message, {
             duration: 5000,
-            icon: '🔔',
+            icon: createElement(Bell, { className: 'size-4 text-ovii-indigo', 'aria-hidden': true }),
           });
 
           // When a wallet update message arrives, refetch data to update the UI.
@@ -74,7 +75,7 @@ export const useWalletSocket = () => {
           // Show a toast for the new notification
           toast(notification.title || 'New notification', {
             duration: 4000,
-            icon: '📬',
+            icon: createElement(Inbox, { className: 'size-4 text-ovii-indigo', 'aria-hidden': true }),
           });
         }
       } catch (error) {

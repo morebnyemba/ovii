@@ -17,7 +17,12 @@ var Q=[
 ];
 var K='ovii_academy_v1',S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-S=S||{xp:0,done:{},streak:0,last:'',daily:'',b:{}};
+S=S&&typeof S==='object'?S:{};
+/* Saved progress goes into innerHTML later: coerce it to the expected shapes so
+   corrupted or hand-edited storage can neither break the page nor inject markup. */
+S={xp:Math.max(0,parseInt(S.xp,10)||0),streak:Math.max(0,parseInt(S.streak,10)||0),
+last:/^[\d-]{0,10}$/.test(S.last)?S.last:'',daily:/^[\d-]{0,10}$/.test(S.daily)?S.daily:'',
+done:S.done&&typeof S.done==='object'?S.done:{},b:S.b&&typeof S.b==='object'?S.b:{}};
 function sv(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function $(i){return document.getElementById(i)}
 function ds(t){var d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
