@@ -1,14 +1,13 @@
 import { cn } from '@/lib/utils';
 
-/** Ovii wordmark with a small motion mark. */
-export function Logo({ className, tone = 'light' }: { className?: string; tone?: 'light' | 'dark' }) {
+/**
+ * The OVII wordmark, as on the website (`.logo` in ovii.css). `tone` is kept for
+ * existing callers; the app is dark only, so both tones render ivory.
+ */
+export function Logo({ className }: { className?: string; tone?: 'light' | 'dark' }) {
   return (
-    <span className={cn('inline-flex items-center gap-2 font-bold tracking-tight', className)}>
-      <span className="relative flex size-8 items-center justify-center rounded-xl bg-ovii-gold text-ovii-indigo shadow-glow-gold">
-        <span className="text-base font-black leading-none">O</span>
-        <span className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-ovii-mint ring-2 ring-ovii-indigo" />
-      </span>
-      <span className={cn('text-xl', tone === 'light' ? 'text-white' : 'text-ovii-indigo')}>Ovii</span>
+    <span className={cn('inline-flex items-center text-[22px] font-black leading-none tracking-[4px] text-foreground', className)}>
+      OVII
     </span>
   );
 }

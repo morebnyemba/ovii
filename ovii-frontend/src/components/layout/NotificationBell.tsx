@@ -37,7 +37,7 @@ export function NotificationBell() {
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="relative flex size-10 items-center justify-center rounded-xl text-ovii-indigo transition-colors hover:bg-secondary"
+        className="relative flex size-10 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-secondary"
       >
         <motion.span
           key={unreadCount}
@@ -48,7 +48,7 @@ export function NotificationBell() {
           <Bell className="size-5" />
         </motion.span>
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-ovii-coral px-1 text-[10px] font-bold leading-[18px] text-white ring-2 ring-card">
+          <span className="absolute right-1 top-1 flex min-w-[18px] items-center justify-center rounded-full bg-ovii-coral px-1 text-[10px] font-bold leading-[18px] text-foreground ring-2 ring-card">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -67,7 +67,7 @@ export function NotificationBell() {
           >
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <div>
-                <h3 className="font-semibold text-ovii-indigo">Notifications</h3>
+                <h3 className="font-semibold text-foreground">Notifications</h3>
                 <p className="text-xs text-muted-foreground">
                   {unreadCount ? `${unreadCount} unread` : "You're all caught up"}
                 </p>
@@ -110,7 +110,7 @@ export function NotificationBell() {
                         aria-hidden
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold text-ovii-indigo">{n.title}</span>
+                        <span className="block truncate text-sm font-semibold text-foreground">{n.title}</span>
                         <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">{n.message}</span>
                         <span className="mt-1 block text-xs text-muted-foreground/80">{formatRelativeTime(n.created_at)}</span>
                       </span>

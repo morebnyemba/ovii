@@ -208,3 +208,35 @@ def create_in_app_notification(user, title, message):
     )
     tasks.send_in_app_task.delay(notification.id)
     return notification
+
+
+def send_contact_message_email(message_id):
+    """Email one ContactMessage to the support inbox, replying to the sender."""
+    from django.core.mail import EmailMessage
+    from .models import ContactMessage
+
+    message = ContactMessage.objects.filter(id=message_id).first()
+    if message is None:
+        logger.error(f"ContactMessage {message_id} does not exist.")
+        return
+    email = EmailMessage(
+        subject=f"[Ovii contact] {message.topic}: {message.name}",
+        body=(
+            f"From: {message.name} <{message.email}>\n"
+            f"Topic: {message.topic}\n"
+            f"Received: {message.created_at:%Y-%m-%d %H:%M %Z}\n\n"
+            f"{message.message}\n"
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        to=[settings.SUPPORT_EMAIL],
+        reply_to=[message.email],
+    )
+    try:
+        email.send(fail_silently=False)
+    except Exception as e:
+        logger.error(f"Failed to email contact message {message_id}: {e}")
+        message.status = ContactMessage.Status.FAILED
+        message.save(update_fields=["status"])
+        raise
+    message.status = ContactMessage.Status.EMAILED
+    message.save(update_fields=["status"])

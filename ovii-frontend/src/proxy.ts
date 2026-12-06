@@ -23,7 +23,17 @@ export function proxy(request: NextRequest) {
   const accessToken = request.cookies.get('access_token')?.value;
 
   // Define the paths that are considered public (don't require authentication)
-  const publicPaths = ['/', '/register', '/login', '/verify-otp', '/become-a-merchant', '/become-an-agent'];
+  // Marketing pages (static HTML in public/site) and the account screens.
+  // Keep in step with public/site: a page missing here redirects logged-out visitors to /login.
+  const publicPaths = [
+    '/', '/personal', '/become-a-merchant', '/become-an-agent', '/developers', '/security',
+    '/about', '/faq', '/contact', '/learn', '/movement',
+    '/register', '/login', '/verify-otp',
+    // Legal pages: unpublished drafts for now (site-src/legal-drafts), so these 404
+    // instead of bouncing visitors who click the footer to /login.
+    '/terms', '/privacy', '/cookies', '/acceptable-use', '/merchant-terms', '/agent-terms',
+    '/aml-kyc', '/complaints',
+  ];
   // Define auth-specific paths that a logged-in user should be redirected away from.
   const authPaths = ['/login', '/register', '/verify-otp'];
 
@@ -87,7 +97,9 @@ export const config = {
      * - _next/static (static files)
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
+     * - site, assets (static marketing pages and their CSS/JS)
+     * - og-image.png, robots.txt, sitemap.xml
      */
-    '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|site/|assets/|og-image.png|robots.txt|sitemap.xml).*)',
   ],
 };

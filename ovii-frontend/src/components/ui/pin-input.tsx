@@ -59,13 +59,13 @@ export function PinInput({
               key={i}
               className={cn(
                 'flex size-14 items-center justify-center rounded-2xl border-2 bg-card transition-all duration-150',
-                invalid ? 'border-destructive/70' : filled ? 'border-ovii-indigo/30' : 'border-input',
+                invalid ? 'border-destructive/70' : filled ? 'border-primary/30' : 'border-input',
                 current && 'peer-focus:border-ovii-gold peer-focus:ring-4 peer-focus:ring-ovii-gold/25'
               )}
             >
               <span
                 className={cn(
-                  'size-3 rounded-full bg-ovii-indigo transition-transform duration-150',
+                  'size-3 rounded-full bg-primary transition-transform duration-150',
                   filled ? 'scale-100' : 'scale-0'
                 )}
               />

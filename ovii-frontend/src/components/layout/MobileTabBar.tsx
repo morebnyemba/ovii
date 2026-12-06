@@ -26,7 +26,7 @@ export function MobileTabBar({ onMore }: { onMore: () => void }) {
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex flex-col items-center gap-1 pt-2.5 pb-1 text-[11px] font-medium transition-colors',
-                  active ? 'text-ovii-indigo' : 'text-muted-foreground'
+                  active ? 'text-foreground' : 'text-muted-foreground'
                 )}
               >
                 {active && (

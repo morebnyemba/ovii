@@ -17,7 +17,7 @@ function EmptyState({ icon: Icon, title, description, action, tone = "neutral", 
         <div
           className={cn(
             "mb-4 flex size-14 items-center justify-center rounded-2xl",
-            tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-secondary text-ovii-indigo/60"
+            tone === "danger" ? "bg-destructive/10 text-destructive" : "bg-secondary text-foreground/60"
           )}
         >
           <Icon className="size-6" />

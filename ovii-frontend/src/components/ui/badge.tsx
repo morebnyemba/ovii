@@ -12,7 +12,7 @@ const badgeVariants = cva(
         success: "bg-success/12 text-success",
         warning: "bg-warning/12 text-warning",
         danger: "bg-destructive/10 text-destructive",
-        gold: "bg-ovii-gold/20 text-ovii-indigo",
+        gold: "bg-ovii-gold/20 text-foreground",
         outline: "border border-border text-muted-foreground",
       },
     },

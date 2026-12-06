@@ -330,6 +330,7 @@ REST_FRAMEWORK = {
         "anon": "1000/day",
         "user": "1000/day",
         "otp.request": "5/hour",
+        "contact": "5/hour",
     },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardResultsPagination",
@@ -358,7 +359,7 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Ovii is a fintech wallet and payment gateway designed to provide a seamless, fast, and secure way for users in Zimbabwe and beyond to send, receive, and manage money.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
-    "CONTACT": {"email": f"support@{OVII_DOMAIN}"},
+    "CONTACT": {"email": os.getenv("SUPPORT_EMAIL", f"support@{OVII_DOMAIN}")},
     "LICENSE": {"name": "Proprietary"},
     "TAGS": [
         {"name": "Auth", "description": "Authentication and registration endpoints"},
@@ -455,6 +456,8 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", f"noreply@{OVII_DOMAIN}")
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", f"errors@{OVII_DOMAIN}")
+# Inbox for the website contact form (and shown on the contact page).
+SUPPORT_EMAIL = os.getenv("SUPPORT_EMAIL", f"support@{OVII_DOMAIN}")
 
 # ------------------------------------------------------------------
 # 14.2. THIRD-PARTY INTEGRATION SETTINGS
