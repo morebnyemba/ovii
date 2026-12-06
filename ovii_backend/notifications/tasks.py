@@ -25,3 +25,8 @@ def send_in_app_task(notification_id):
 @shared_task
 def send_whatsapp_task(notification_id):
     services.send_whatsapp_notification(notification_id)
+
+
+@shared_task(ignore_result=True, autoretry_for=(Exception,), retry_backoff=60, max_retries=5)
+def send_contact_message_task(message_id):
+    services.send_contact_message_email(message_id)
