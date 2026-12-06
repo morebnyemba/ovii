@@ -55,7 +55,7 @@ export function Modal({ open, onClose, title, description, children, locked, cla
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4">
           <motion.div
-            className="absolute inset-0 bg-ovii-indigo-dark/55 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/55 backdrop-blur-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -80,7 +80,7 @@ export function Modal({ open, onClose, title, description, children, locked, cla
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-border sm:hidden" aria-hidden />
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
-                <h2 id={titleId} className="text-lg font-semibold text-ovii-indigo">
+                <h2 id={titleId} className="text-lg font-semibold text-foreground">
                   {title}
                 </h2>
                 {description && (

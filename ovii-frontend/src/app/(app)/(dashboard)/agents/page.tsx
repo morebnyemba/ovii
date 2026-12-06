@@ -51,15 +51,15 @@ export default function AgentHubPage() {
             }
           />
 
-          <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover sm:p-8">
+          <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover sm:p-8">
             <div className="grid gap-6 md:grid-cols-[1fr_auto] md:items-center">
               <div>
-                <p className="text-sm text-white/70">Float balance</p>
+                <p className="text-sm text-foreground/70">Float balance</p>
                 <p className="mt-1 text-4xl font-bold tabular-nums sm:text-5xl">{wallet ? formatMoney(wallet.balance, currency) : '—'}</p>
-                <p className="mt-1 text-sm text-white/70">Used for customer cash-ins. Customer cash-outs top it up.</p>
+                <p className="mt-1 text-sm text-foreground/70">Used for customer cash-ins. Customer cash-outs top it up.</p>
               </div>
-              <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-                <p className="text-xs text-white/60">Your agent code — customers enter this to cash out</p>
+              <div className="rounded-2xl bg-foreground/10 p-4 backdrop-blur-sm">
+                <p className="text-xs text-foreground/60">Your agent code — customers enter this to cash out</p>
                 <div className="mt-1 flex items-center justify-between gap-3">
                   <span className="font-mono text-3xl font-bold tracking-[0.15em]">{agent.agent_code || '—'}</span>
                   <button
@@ -69,7 +69,7 @@ export default function AgentHubPage() {
                       setCopied(true);
                       setTimeout(() => setCopied(false), 1500);
                     }}
-                    className="rounded-lg p-2 text-white/80 hover:bg-white/10"
+                    className="rounded-lg p-2 text-foreground/80 hover:bg-foreground/10"
                     aria-label="Copy agent code"
                   >
                     {copied ? <Check className="size-5 text-ovii-mint" /> : <Copy className="size-5" />}
@@ -88,7 +88,7 @@ export default function AgentHubPage() {
             ].map((s) => (
               <div key={s.label} className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
                 <s.icon className="size-5 text-ovii-mint-dark" />
-                <p className="mt-3 text-xl font-bold tabular-nums text-ovii-indigo">{s.value}</p>
+                <p className="mt-3 text-xl font-bold tabular-nums text-foreground">{s.value}</p>
                 <p className="text-xs text-muted-foreground">{s.label} · {s.sub}</p>
               </div>
             ))}
@@ -96,7 +96,7 @@ export default function AgentHubPage() {
 
           <div className="grid gap-6 lg:grid-cols-3">
             <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6 lg:col-span-2">
-              <h2 className="mb-2 text-lg font-semibold text-ovii-indigo">Recent operations</h2>
+              <h2 className="mb-2 text-lg font-semibold text-foreground">Recent operations</h2>
               {isLoading && !page ? (
                 <div className="space-y-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-14 rounded-2xl" />)}</div>
               ) : (page?.results ?? []).length === 0 ? (
@@ -116,7 +116,7 @@ export default function AgentHubPage() {
                 { href: '/agents/profile', icon: UserRound, label: 'Agent profile', sub: 'Code, tier and details' },
               ].map((s) => (
                 <Link key={s.href} href={s.href} className="group flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-secondary/70">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-ovii-indigo"><s.icon className="size-[18px]" /></span>
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground"><s.icon className="size-[18px]" /></span>
                   <span className="flex-1">
                     <span className="block text-sm font-semibold">{s.label}</span>
                     <span className="block text-xs text-muted-foreground">{s.sub}</span>

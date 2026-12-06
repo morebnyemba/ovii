@@ -97,7 +97,7 @@ export default function CashoutPage() {
         <PageHeader title="Cash out" description="Withdraw cash at any Ovii agent." />
         <div className="rounded-3xl border border-border/70 bg-card p-8 text-center shadow-card">
           <Lock className="mx-auto mb-3 size-8 text-ovii-gold-dark" />
-          <p className="font-semibold text-ovii-indigo">Set your transaction PIN first</p>
+          <p className="font-semibold text-foreground">Set your transaction PIN first</p>
           <Button asChild variant="gold" className="mt-5"><Link href="/set-pin">Set PIN</Link></Button>
         </div>
       </div>
@@ -115,7 +115,7 @@ export default function CashoutPage() {
               <motion.form key="d" noValidate onSubmit={next} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5 p-5 sm:p-7">
                 <div className="flex items-center justify-between rounded-2xl bg-secondary/70 px-4 py-3">
                   <span className="text-sm text-muted-foreground">Available</span>
-                  <span className="font-semibold tabular-nums text-ovii-indigo">{wallet ? formatMoney(wallet.balance, currency) : '—'}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{wallet ? formatMoney(wallet.balance, currency) : '—'}</span>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="agent">Agent code</Label>
@@ -155,12 +155,12 @@ export default function CashoutPage() {
                 </button>
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground">You&apos;re withdrawing</p>
-                  <p className="mt-1 text-4xl font-bold tabular-nums text-ovii-indigo">{formatMoney(amountDec.toFixed(2), currency)}</p>
+                  <p className="mt-1 text-4xl font-bold tabular-nums text-foreground">{formatMoney(amountDec.toFixed(2), currency)}</p>
                   <p className="mt-1 text-sm text-muted-foreground">at agent <span className="font-mono font-semibold text-foreground">{agentCode.trim()}</span></p>
                 </div>
                 <dl className="mt-6 divide-y divide-border rounded-2xl border border-border text-sm">
                   <div className="flex justify-between px-4 py-3"><dt className="text-muted-foreground">Fee</dt><dd className="font-medium tabular-nums">{formatMoney((charge ?? new Decimal(0)).toFixed(2), currency)}</dd></div>
-                  <div className="flex justify-between px-4 py-3"><dt className="font-semibold">Total from wallet</dt><dd className="font-semibold tabular-nums text-ovii-indigo">{formatMoney(total.toFixed(2), currency)}</dd></div>
+                  <div className="flex justify-between px-4 py-3"><dt className="font-semibold">Total from wallet</dt><dd className="font-semibold tabular-nums text-foreground">{formatMoney(total.toFixed(2), currency)}</dd></div>
                 </dl>
                 <p className="mt-6 text-center text-sm font-medium">Enter your PIN to confirm</p>
                 <div className="mt-3">
@@ -183,9 +183,9 @@ export default function CashoutPage() {
                 <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 16 }} className="mx-auto mb-4 flex size-20 items-center justify-center rounded-full bg-success/12 text-success">
                   <CheckCircle2 className="size-10" />
                 </motion.div>
-                <h2 className="text-2xl font-bold text-ovii-indigo">Collect your cash</h2>
+                <h2 className="text-2xl font-bold text-foreground">Collect your cash</h2>
                 <p className="mt-2 text-muted-foreground">{receipt}</p>
-                <p className="mt-4 text-3xl font-bold tabular-nums text-ovii-indigo">{formatMoney(amountDec.toFixed(2), currency)}</p>
+                <p className="mt-4 text-3xl font-bold tabular-nums text-foreground">{formatMoney(amountDec.toFixed(2), currency)}</p>
                 <p className="text-sm text-muted-foreground">from agent <span className="font-mono">{agentCode.trim()}</span></p>
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
                   <Button variant="gold" size="lg" onClick={reset}>Done</Button>
@@ -198,13 +198,13 @@ export default function CashoutPage() {
       </div>
 
       <aside className="h-fit rounded-3xl border border-border/70 bg-card p-5 shadow-card lg:mt-[5.25rem]">
-        <div className="mb-4 flex items-center gap-2 font-semibold text-ovii-indigo">
+        <div className="mb-4 flex items-center gap-2 font-semibold text-foreground">
           <Banknote className="size-5 text-ovii-mint-dark" /> How cash out works
         </div>
         <ol className="space-y-4">
           {STEPS.map((s, i) => (
             <li key={s.title} className="flex gap-3">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ovii-gold/20 text-xs font-bold text-ovii-indigo">{i + 1}</span>
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-ovii-gold/20 text-xs font-bold text-foreground">{i + 1}</span>
               <span>
                 <span className="block text-sm font-semibold text-foreground">{s.title}</span>
                 <span className="block text-sm text-muted-foreground">{s.body}</span>

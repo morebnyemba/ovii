@@ -43,7 +43,7 @@ function toForm(user: User): AddressForm {
 function Field({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value?: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-ovii-indigo">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground">
         <Icon className="size-4" />
       </span>
       <div className="min-w-0">
@@ -115,32 +115,32 @@ export default function ProfilePage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Identity card */}
-        <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover">
+        <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover">
           <div className="flex flex-col items-center text-center">
             {user.profile_picture ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={user.profile_picture} alt="" className="size-24 rounded-3xl object-cover ring-4 ring-white/15" />
+              <img src={user.profile_picture} alt="" className="size-24 rounded-3xl object-cover ring-4 ring-foreground/15" />
             ) : (
-              <span className="flex size-24 items-center justify-center rounded-3xl bg-gradient-to-br from-ovii-mint to-ovii-mint-dark text-3xl font-bold text-ovii-indigo ring-4 ring-white/15">
+              <span className="flex size-24 items-center justify-center rounded-3xl bg-gradient-to-br from-ovii-mint to-ovii-mint-dark text-3xl font-bold text-primary-foreground ring-4 ring-foreground/15">
                 {initials}
               </span>
             )}
             <h2 className="mt-4 text-xl font-bold">{fullName}</h2>
-            <p className="text-sm tabular-nums text-white/70">{user.phone_number}</p>
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-ovii-mint">
+            <p className="text-sm tabular-nums text-foreground/70">{user.phone_number}</p>
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-foreground/10 px-3 py-1 text-xs font-semibold text-ovii-mint">
               <BadgeCheck className="size-3.5" /> {LEVELS[level] ?? `Level ${level}`}
             </span>
           </div>
 
           {/* Verification progress */}
           <div className="mt-6">
-            <div className="flex justify-between text-xs text-white/60">
+            <div className="flex justify-between text-xs text-foreground/60">
               <span>Verification</span>
               <span>Level {level} of 3</span>
             </div>
             <div className="mt-2 flex gap-1.5">
               {[1, 2, 3].map((l) => (
-                <span key={l} className={cn('h-1.5 flex-1 rounded-full', l <= level ? 'bg-ovii-gold' : 'bg-white/15')} />
+                <span key={l} className={cn('h-1.5 flex-1 rounded-full', l <= level ? 'bg-ovii-gold' : 'bg-foreground/15')} />
               ))}
             </div>
             {level < 3 && (
@@ -154,7 +154,7 @@ export default function ProfilePage() {
         <div className="space-y-6 lg:col-span-2">
           {/* Personal details (read-only: verified identity data changes go through support/KYC) */}
           <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
-            <h3 className="font-semibold text-ovii-indigo">Personal details</h3>
+            <h3 className="font-semibold text-foreground">Personal details</h3>
             <p className="mt-0.5 text-xs text-muted-foreground">These are tied to your verified identity. Contact support to change them.</p>
             <dl className="mt-5 grid gap-5 sm:grid-cols-2">
               <Field icon={UserRound} label="Full name" value={fullName} />
@@ -178,7 +178,7 @@ export default function ProfilePage() {
           <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h3 className="font-semibold text-ovii-indigo">Address</h3>
+                <h3 className="font-semibold text-foreground">Address</h3>
                 <p className="mt-0.5 text-xs text-muted-foreground">Used for verification and statements.</p>
               </div>
               {!editing && (
@@ -238,7 +238,7 @@ export default function ProfilePage() {
               { href: '/referrals', icon: Gift, label: 'Invite friends', sub: 'Earn rewards when they join' },
             ].map((s) => (
               <Link key={s.href} href={s.href} className="group flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-secondary/70">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-ovii-indigo"><s.icon className="size-[18px]" /></span>
+                <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground"><s.icon className="size-[18px]" /></span>
                 <span className="flex-1">
                   <span className="block text-sm font-semibold">{s.label}</span>
                   <span className="block text-xs text-muted-foreground">{s.sub}</span>

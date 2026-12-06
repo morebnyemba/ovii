@@ -46,7 +46,7 @@ export function ReceiptModal({
             <p
               className={cn(
                 'mt-1 text-4xl font-bold tracking-tight tabular-nums',
-                d.direction === 'in' && d.movedMoney ? 'text-success' : 'text-ovii-indigo'
+                d.direction === 'in' && d.movedMoney ? 'text-success' : 'text-foreground'
               )}
             >
               {d.direction === 'out' ? '−' : d.direction === 'in' ? '+' : ''}

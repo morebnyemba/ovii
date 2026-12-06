@@ -92,15 +92,15 @@ export default function SetPinPage() {
               <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 15 }} className="mx-auto mb-4 flex size-20 items-center justify-center rounded-full bg-success/12 text-success">
                 <CheckCircle2 className="size-10" />
               </motion.div>
-              <h1 className="text-2xl font-bold text-ovii-indigo">PIN set</h1>
+              <h1 className="text-2xl font-bold text-foreground">PIN set</h1>
               <p className="mt-1 text-muted-foreground">Taking you to your wallet…</p>
             </motion.div>
           ) : (
             <motion.div key={stage} initial={{ opacity: 0, x: stage === 'confirm' ? 24 : -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: stage === 'confirm' ? -24 : 24 }}>
-              <div className="mt-6 flex size-14 items-center justify-center rounded-2xl bg-ovii-gold/20 text-ovii-indigo">
+              <div className="mt-6 flex size-14 items-center justify-center rounded-2xl bg-ovii-gold/20 text-foreground">
                 <Lock className="size-6" />
               </div>
-              <h1 className="mt-4 text-2xl font-bold text-ovii-indigo">{stage === 'create' ? 'Create your PIN' : 'Confirm your PIN'}</h1>
+              <h1 className="mt-4 text-2xl font-bold text-foreground">{stage === 'create' ? 'Create your PIN' : 'Confirm your PIN'}</h1>
               <p className="mt-1 text-muted-foreground">
                 {stage === 'create' ? 'You’ll use these 4 digits to approve every payment.' : 'Enter the same 4 digits again.'}
               </p>

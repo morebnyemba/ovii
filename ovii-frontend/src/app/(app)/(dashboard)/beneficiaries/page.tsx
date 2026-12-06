@@ -21,7 +21,7 @@ function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase()).join('') || '?';
 }
 
-const AVATAR_TINTS = ['bg-ovii-gold/20 text-ovii-indigo', 'bg-ovii-mint/20 text-ovii-indigo', 'bg-ovii-coral/15 text-ovii-coral-dark', 'bg-ovii-indigo/10 text-ovii-indigo'];
+const AVATAR_TINTS = ['bg-ovii-gold/20 text-foreground', 'bg-ovii-mint/20 text-foreground', 'bg-ovii-coral/15 text-ovii-coral-dark', 'bg-foreground/10 text-foreground'];
 function tint(seed: string) {
   let h = 0;
   for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;

@@ -84,11 +84,11 @@ export default function HistoryPage() {
             onClick={() => setFilter(key)}
             className={cn(
               'relative rounded-full px-4 py-2 text-sm font-semibold transition-colors',
-              filter === key ? 'text-white' : 'bg-card text-muted-foreground hover:text-foreground border border-border'
+              filter === key ? 'text-primary-foreground' : 'bg-card text-muted-foreground hover:text-foreground border border-border'
             )}
           >
             {filter === key && (
-              <motion.span layoutId="history-filter" className="absolute inset-0 rounded-full bg-ovii-indigo" transition={{ type: 'spring', stiffness: 450, damping: 35 }} />
+              <motion.span layoutId="history-filter" className="absolute inset-0 rounded-full bg-primary" transition={{ type: 'spring', stiffness: 450, damping: 35 }} />
             )}
             <span className="relative">{label}</span>
           </button>

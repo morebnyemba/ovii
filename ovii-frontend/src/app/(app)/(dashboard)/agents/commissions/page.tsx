@@ -43,17 +43,17 @@ function Commissions({ rate, total, today }: { rate: string | number | null; tot
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
           <Percent className="size-5 text-ovii-mint-dark" />
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{rate != null ? `${rate}%` : '—'}</p>
+          <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">{rate != null ? `${rate}%` : '—'}</p>
           <p className="text-xs text-muted-foreground">Your commission rate</p>
         </div>
         <div className="rounded-2xl border border-border/70 bg-card p-4 shadow-card">
           <Wallet className="size-5 text-ovii-mint-dark" />
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{formatMoney(total ?? '0', currency)}</p>
+          <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">{formatMoney(total ?? '0', currency)}</p>
           <p className="text-xs text-muted-foreground">Total earned · {data?.count ?? 0} entries</p>
         </div>
         <div className="col-span-2 rounded-2xl border border-border/70 bg-card p-4 shadow-card sm:col-span-1">
           <Wallet className="size-5 text-ovii-gold-dark" />
-          <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{formatMoney(today ?? '0', currency)}</p>
+          <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">{formatMoney(today ?? '0', currency)}</p>
           <p className="text-xs text-muted-foreground">Earned today</p>
         </div>
       </div>

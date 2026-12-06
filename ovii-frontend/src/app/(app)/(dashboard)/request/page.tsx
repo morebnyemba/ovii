@@ -94,17 +94,17 @@ export default function RequestMoneyPage() {
 
       <motion.div
         layout
-        className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover"
+        className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover"
       >
-        <p className="text-sm text-white/70">Preview</p>
+        <p className="text-sm text-foreground/70">Preview</p>
         <p className="mt-2 text-2xl font-bold tabular-nums">
           {amount && amountValid ? formatMoney(new Decimal(amount).toFixed(2), currency) : 'Any amount'}
         </p>
-        <p className="mt-1 text-sm text-white/80">
-          to <span className="font-semibold text-white">{user ? `${user.first_name} ${user.last_name}`.trim() : 'you'}</span> · {phone}
+        <p className="mt-1 text-sm text-foreground/80">
+          to <span className="font-semibold text-foreground">{user ? `${user.first_name} ${user.last_name}`.trim() : 'you'}</span> · {phone}
         </p>
         {note.trim() && <p className="mt-1 text-sm text-ovii-mint">“{note.trim()}”</p>}
-        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-white/10 px-3 py-2 text-xs text-white/80">
+        <div className="mt-4 flex items-center gap-2 rounded-2xl bg-foreground/10 px-3 py-2 text-xs text-foreground/80">
           <Link2 className="size-4 shrink-0" />
           <span className="truncate">{link || 'Loading…'}</span>
         </div>

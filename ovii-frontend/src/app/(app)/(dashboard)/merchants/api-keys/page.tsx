@@ -17,9 +17,9 @@ const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'https://api.oviira.com/api
 function CodeBlock({ code, label }: { code: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="overflow-hidden rounded-2xl bg-ovii-indigo-dark text-[13px] text-white/90">
-      <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-        <span className="text-xs font-semibold text-white/50">{label}</span>
+    <div className="overflow-hidden rounded-2xl bg-black text-[13px] text-foreground/90">
+      <div className="flex items-center justify-between border-b border-foreground/10 px-4 py-2">
+        <span className="text-xs font-semibold text-foreground/50">{label}</span>
         <button
           type="button"
           onClick={async () => {
@@ -27,7 +27,7 @@ function CodeBlock({ code, label }: { code: string; label: string }) {
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-white/60 hover:bg-white/10 hover:text-white"
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-foreground/60 hover:bg-foreground/10 hover:text-foreground"
         >
           {copied ? <Check className="size-3.5 text-ovii-mint" /> : <Copy className="size-3.5" />} {copied ? 'Copied' : 'Copy'}
         </button>
@@ -106,9 +106,9 @@ def verify_ovii_webhook(raw_body: bytes, headers, api_key: str) -> bool:
       {/* API key */}
       <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ovii-gold/20 text-ovii-indigo"><KeyRound className="size-5" /></span>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-ovii-gold/20 text-foreground"><KeyRound className="size-5" /></span>
           <div className="min-w-0 flex-1">
-            <h2 className="font-semibold text-ovii-indigo">Secret API key</h2>
+            <h2 className="font-semibold text-foreground">Secret API key</h2>
             <p className="text-sm text-muted-foreground">Authenticates your server and signs webhooks. Never put it in a website or mobile app.</p>
           </div>
         </div>
@@ -137,7 +137,7 @@ def verify_ovii_webhook(raw_body: bytes, headers, api_key: str) -> bool:
       {/* Payment requests */}
       <section className="space-y-4 rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
         <div>
-          <h2 className="font-semibold text-ovii-indigo">1. Request a payment</h2>
+          <h2 className="font-semibold text-foreground">1. Request a payment</h2>
           <p className="text-sm text-muted-foreground">
             Creates a pending request the customer approves in their app. Re-sending the same <code className="rounded bg-secondary px-1">external_reference_id</code> returns the original request instead of charging twice.
           </p>
@@ -148,10 +148,10 @@ def verify_ovii_webhook(raw_body: bytes, headers, api_key: str) -> bool:
       {/* Webhooks */}
       <section className="space-y-4 rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
         <div>
-          <h2 className="flex items-center gap-2 font-semibold text-ovii-indigo"><Webhook className="size-5" /> 2. Receive signed webhooks</h2>
+          <h2 className="flex items-center gap-2 font-semibold text-foreground"><Webhook className="size-5" /> 2. Receive signed webhooks</h2>
           <p className="text-sm text-muted-foreground">
             When a payment completes we POST the transaction to your{' '}
-            <Link href="/merchants/settings" className="font-semibold text-ovii-indigo underline-offset-2 hover:underline">webhook URL</Link>.
+            <Link href="/merchants/settings" className="font-semibold text-foreground underline-offset-2 hover:underline">webhook URL</Link>.
             Verify every request before fulfilling an order.
           </p>
         </div>
@@ -174,7 +174,7 @@ def verify_ovii_webhook(raw_body: bytes, headers, api_key: str) -> bool:
               role="tab"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={cn('rounded-full px-3 py-1 text-xs font-semibold', tab === t ? 'bg-ovii-indigo text-white' : 'bg-secondary text-muted-foreground')}
+              className={cn('rounded-full px-3 py-1 text-xs font-semibold', tab === t ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground')}
             >
               {t === 'node' ? 'Node.js' : 'Python'}
             </button>

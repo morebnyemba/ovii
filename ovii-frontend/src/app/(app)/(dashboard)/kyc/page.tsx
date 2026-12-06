@@ -153,14 +153,14 @@ export default function KYCPage() {
       <PageHeader title="Verification" description="Verify your identity to send more and unlock business features." />
 
       {/* Current status */}
-      <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover sm:p-8">
+      <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover sm:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm text-white/70">Your daily send limit</p>
+            <p className="text-sm text-foreground/70">Your daily send limit</p>
             <p className="mt-1 text-4xl font-bold tabular-nums">{DAILY_LIMIT[level] ?? '$0'}</p>
-            <p className="mt-1 text-sm text-white/70">Level {level} of 3 · rolling 24 hours</p>
+            <p className="mt-1 text-sm text-foreground/70">Level {level} of 3 · rolling 24 hours</p>
           </div>
-          <span className="flex size-12 items-center justify-center rounded-2xl bg-white/10 text-ovii-mint">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-foreground/10 text-ovii-mint">
             <ShieldCheck className="size-6" />
           </span>
         </div>
@@ -172,13 +172,13 @@ export default function KYCPage() {
               animate={{ scaleX: 1 }}
               transition={{ delay: l * 0.1 }}
               style={{ originX: 0 }}
-              className={cn('h-2 flex-1 rounded-full', l <= level ? 'bg-ovii-gold' : 'bg-white/15')}
+              className={cn('h-2 flex-1 rounded-full', l <= level ? 'bg-ovii-gold' : 'bg-foreground/15')}
             />
           ))}
         </div>
         {level < 3 && (
-          <p className="mt-4 text-sm text-white/80">
-            Next: <span className="font-semibold text-white">{TIERS[level]?.name}</span> raises your limit to{' '}
+          <p className="mt-4 text-sm text-foreground/80">
+            Next: <span className="font-semibold text-foreground">{TIERS[level]?.name}</span> raises your limit to{' '}
             <span className="font-semibold text-ovii-gold">{DAILY_LIMIT[level + 1]}</span> a day.
           </p>
         )}
@@ -210,14 +210,14 @@ export default function KYCPage() {
                 <span
                   className={cn(
                     'flex size-12 shrink-0 items-center justify-center rounded-2xl',
-                    done ? 'bg-success/12 text-success' : pending ? 'bg-warning/12 text-warning' : available ? 'bg-ovii-gold/20 text-ovii-indigo' : 'bg-secondary text-muted-foreground'
+                    done ? 'bg-success/12 text-success' : pending ? 'bg-warning/12 text-warning' : available ? 'bg-ovii-gold/20 text-foreground' : 'bg-secondary text-muted-foreground'
                   )}
                 >
                   {done ? <Check className="size-6" /> : locked ? <Lock className="size-5" /> : <tier.icon className="size-5" />}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold text-ovii-indigo">Level {tier.level} · {tier.name}</h3>
+                    <h3 className="font-semibold text-foreground">Level {tier.level} · {tier.name}</h3>
                     {done && <Badge variant="success"><Check /> Verified</Badge>}
                     {pending && <Badge variant="warning"><Clock /> In review</Badge>}
                     {rejected && <Badge variant="danger"><XCircle /> Not approved</Badge>}
@@ -264,7 +264,7 @@ export default function KYCPage() {
                 <button
                   type="button"
                   onClick={() => { setFile(null); setPreview(null); }}
-                  className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-white"
+                  className="absolute right-2 top-2 rounded-full bg-black/60 p-1.5 text-foreground"
                   aria-label="Remove photo"
                   disabled={uploading}
                 >

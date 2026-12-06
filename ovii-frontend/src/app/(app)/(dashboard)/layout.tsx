@@ -56,9 +56,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         toastOptions={{
           duration: 4000,
           className: '!rounded-2xl !shadow-card-hover !text-sm !font-medium',
-          style: { color: '#1A1B4B', padding: '12px 16px' },
-          success: { duration: 5000, iconTheme: { primary: '#12A37F', secondary: '#fff' } },
-          error: { iconTheme: { primary: '#E5484D', secondary: '#fff' } },
+          style: { color: '#f3eee3', background: '#131312', border: '1px solid rgb(243 238 227 / 0.13)', padding: '12px 16px' },
+          success: { duration: 5000, iconTheme: { primary: '#d9a441', secondary: '#0a0a0a' } },
+          error: { iconTheme: { primary: '#e8a29a', secondary: '#0a0a0a' } },
         }}
       />
 
@@ -74,7 +74,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <>
               <motion.div
                 key="backdrop"
-                className="fixed inset-0 z-40 bg-ovii-indigo-dark/60 backdrop-blur-sm md:hidden"
+                className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -101,7 +101,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   type="button"
                   onClick={closeDrawer}
                   aria-label="Close navigation"
-                  className="absolute right-3 top-3.5 z-10 rounded-lg p-2 text-white/70 hover:bg-white/10"
+                  className="absolute right-3 top-3.5 z-10 rounded-lg p-2 text-foreground/70 hover:bg-foreground/10"
                 >
                   <X className="size-5" />
                 </button>
@@ -122,7 +122,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 key={pathname}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="hidden text-lg font-semibold text-ovii-indigo md:block"
+                className="hidden text-lg font-semibold text-foreground md:block"
               >
                 {getPageTitle(pathname, user)}
               </motion.h2>

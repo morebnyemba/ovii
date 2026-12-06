@@ -83,7 +83,7 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
               <motion.form key="d" noValidate onSubmit={next} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-5 p-5 sm:p-7">
                 <div className="flex items-center justify-between rounded-2xl bg-secondary/70 px-4 py-3">
                   <span className="text-sm text-muted-foreground">Your float</span>
-                  <span className="font-semibold tabular-nums text-ovii-indigo">{wallet ? formatMoney(wallet.balance, currency) : '—'}</span>
+                  <span className="font-semibold tabular-nums text-foreground">{wallet ? formatMoney(wallet.balance, currency) : '—'}</span>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="cphone">Customer phone</Label>
@@ -113,7 +113,7 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
                 <button type="button" onClick={() => setStep('details')} className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Edit</button>
                 <div className="text-center">
                   <p className="text-sm text-muted-foreground">Deposit</p>
-                  <p className="mt-1 text-4xl font-bold tabular-nums text-ovii-indigo">{formatMoney(amountDec.toFixed(2), currency)}</p>
+                  <p className="mt-1 text-4xl font-bold tabular-nums text-foreground">{formatMoney(amountDec.toFixed(2), currency)}</p>
                   <p className="mt-1 text-sm text-muted-foreground">into <span className="font-semibold tabular-nums text-foreground">{normalized}</span></p>
                 </div>
                 <p className="mt-6 text-center text-sm font-medium">Enter <span className="font-semibold">your</span> agent PIN</p>
@@ -125,7 +125,7 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
             {step === 'done' && (
               <motion.div key="ok" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="p-8 text-center">
                 <CheckCircle2 className="mx-auto mb-3 size-14 text-success" />
-                <h2 className="text-2xl font-bold text-ovii-indigo">Deposit complete</h2>
+                <h2 className="text-2xl font-bold text-foreground">Deposit complete</h2>
                 <p className="mt-2 text-muted-foreground">{formatMoney(amountDec.toFixed(2), currency)} sent to <span className="tabular-nums">{normalized}</span>. They’ve been notified.</p>
                 {reference && <p className="mt-1 text-xs text-muted-foreground">Reference {reference}</p>}
                 {earned && new Decimal(earned).greaterThan(0) && (
@@ -142,9 +142,9 @@ function CashIn({ agent }: { agent: AgentProfileData }) {
 
       <aside className="h-fit space-y-4 lg:mt-[5.25rem]">
         <div className="rounded-3xl border border-border/70 bg-card p-5 shadow-card">
-          <p className="flex items-center gap-2 font-semibold text-ovii-indigo"><Banknote className="size-5 text-ovii-mint-dark" /> Customer cash out</p>
+          <p className="flex items-center gap-2 font-semibold text-foreground"><Banknote className="size-5 text-ovii-mint-dark" /> Customer cash out</p>
           <p className="mt-2 text-sm text-muted-foreground">Customers start withdrawals from their own phone. Ask them to open <span className="font-semibold text-foreground">Cash out</span> and enter your code:</p>
-          <p className="mt-3 rounded-2xl bg-secondary py-3 text-center font-mono text-2xl font-bold tracking-[0.15em] text-ovii-indigo">{agent.agent_code}</p>
+          <p className="mt-3 rounded-2xl bg-secondary py-3 text-center font-mono text-2xl font-bold tracking-[0.15em] text-foreground">{agent.agent_code}</p>
           <p className="mt-3 text-xs text-muted-foreground">Only hand over cash after you see the payment in your operations list.</p>
         </div>
       </aside>

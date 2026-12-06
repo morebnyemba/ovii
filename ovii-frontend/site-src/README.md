@@ -37,12 +37,17 @@ Only after every brass `[bracket]` is filled and counsel has approved them:
 
 Their routes are already public in `src/proxy.ts`; until then they answer 404.
 
-## Why the account screens are a separate root layout
+## One look across the whole app
 
-`ovii.css` styles bare elements (`header`, `nav`, `section`, `h1`). The
-dashboard still uses the old Tailwind theme, so the two must never load on the
-same page. `src/app/(site)` and `src/app/(app)` are separate root layouts:
-moving between them is always a full page load, so the stylesheets cannot mix.
+The website (`public/assets/ovii.css`) and the signed-in app
+(`src/app/globals.css`, Tailwind) use the same palette, wordmark and system
+fonts: black `#0a0a0a`, ivory `#f3eee3`, brass `#d9a441`, muted `#9a9588`,
+card `#131312`. When a colour changes, change it in both files.
+
+They stay two stylesheets because `ovii.css` styles bare elements (`header`,
+`nav`, `section`, `h1`), which would fight Tailwind's components. So
+`src/app/(site)` and `src/app/(app)` are separate root layouts: moving between
+them is always a full page load, and the stylesheets never load together.
 
 ## Contact form
 

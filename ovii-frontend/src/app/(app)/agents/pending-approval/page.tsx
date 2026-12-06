@@ -17,12 +17,12 @@ export default function AgentPendingApprovalPage() {
     <main className="bg-ovii-hero flex min-h-dvh items-center justify-center px-4 py-12">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md rounded-3xl bg-card p-7 shadow-2xl sm:p-9">
         <Logo tone="dark" />
-        <div className="mt-6 flex size-14 items-center justify-center rounded-2xl bg-ovii-gold/20 text-ovii-indigo">
+        <div className="mt-6 flex size-14 items-center justify-center rounded-2xl bg-ovii-gold/20 text-foreground">
           <motion.span animate={{ rotate: [0, 12, -12, 0] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1 }}>
             <Clock className="size-7" />
           </motion.span>
         </div>
-        <h1 className="mt-4 text-2xl font-bold text-ovii-indigo">Application submitted</h1>
+        <h1 className="mt-4 text-2xl font-bold text-foreground">Application submitted</h1>
         <p className="mt-1 text-muted-foreground">Thanks for applying to become an Ovii agent.</p>
         <ol className="mt-6 space-y-4">
           {STEPS.map((s) => (

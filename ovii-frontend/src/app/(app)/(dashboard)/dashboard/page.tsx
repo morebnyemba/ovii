@@ -30,7 +30,7 @@ const item: Variants = {
 const QUICK_ACTIONS = [
   { label: 'Send', href: '/send', icon: Send, tint: 'bg-ovii-gold/15 text-ovii-gold-dark' },
   { label: 'Request', href: '/request', icon: ArrowDownToLine, tint: 'bg-ovii-mint/15 text-ovii-mint-dark' },
-  { label: 'Pay', href: '/transfer', icon: Store, tint: 'bg-ovii-indigo/10 text-ovii-indigo' },
+  { label: 'Pay', href: '/transfer', icon: Store, tint: 'bg-foreground/10 text-foreground' },
   { label: 'Cash out', href: '/cashout', icon: Banknote, tint: 'bg-ovii-coral/12 text-ovii-coral-dark' },
 ] as const;
 
@@ -164,7 +164,7 @@ export default function DashboardPage() {
       <motion.div variants={item} className="flex items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-sm font-medium text-muted-foreground">{greeting()},</p>
-          <h1 className="truncate text-2xl font-bold tracking-tight text-ovii-indigo sm:text-3xl">
+          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {user?.first_name || 'there'}
           </h1>
         </div>
@@ -181,18 +181,18 @@ export default function DashboardPage() {
             href="/payments"
             className="group flex items-center gap-4 rounded-3xl border border-ovii-gold/50 bg-ovii-gold/12 p-4 transition-colors hover:bg-ovii-gold/20"
           >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-ovii-gold text-ovii-indigo">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-ovii-gold text-primary-foreground">
               <Store className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold text-ovii-indigo">
+              <span className="block font-semibold text-foreground">
                 {paymentRequests.length === 1
                   ? `${paymentRequests[0].merchant_name ?? 'A merchant'} requested ${formatMoney(paymentRequests[0].amount, wallet.currency)}`
                   : `${paymentRequests.length} payment requests waiting`}
               </span>
-              <span className="block text-sm text-ovii-indigo/70">Review and approve with your PIN</span>
+              <span className="block text-sm text-foreground/70">Review and approve with your PIN</span>
             </span>
-            <ChevronRight className="size-5 text-ovii-indigo transition-transform group-hover:translate-x-0.5" />
+            <ChevronRight className="size-5 text-foreground transition-transform group-hover:translate-x-0.5" />
           </Link>
         </motion.div>
       )}
@@ -200,24 +200,24 @@ export default function DashboardPage() {
       {/* Balance card */}
       <motion.section
         variants={item}
-        className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover sm:p-8"
+        className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover sm:p-8"
       >
         <div className="bg-grid-faint pointer-events-none absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_70%)]" />
         <div className="relative">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2 text-sm font-medium text-white/70">
+            <span className="flex items-center gap-2 text-sm font-medium text-foreground/70">
               <WalletIcon className="size-4" /> Available balance
             </span>
             <div className="flex items-center gap-2">
               {kycLevel > 0 && (
-                <span className="hidden items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-ovii-mint sm:inline-flex">
+                <span className="hidden items-center gap-1 rounded-full bg-foreground/10 px-2.5 py-1 text-xs font-medium text-ovii-mint sm:inline-flex">
                   <ShieldCheck className="size-3.5" /> Verified L{kycLevel}
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => setHideBalance((v) => !v)}
-                className="rounded-lg p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1.5 text-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground"
                 aria-label={hideBalance ? 'Show balance' : 'Hide balance'}
                 aria-pressed={hideBalance}
               >
@@ -236,7 +236,7 @@ export default function DashboardPage() {
               <span aria-label="Balance hidden">{currency} ••••••</span>
             ) : (
               <>
-                <span className="mr-2 align-top text-lg font-semibold text-white/60 sm:text-xl">{currency}</span>
+                <span className="mr-2 align-top text-lg font-semibold text-foreground/60 sm:text-xl">{currency}</span>
                 {formatMoney(wallet.balance, currency, { hideCurrency: true })}
               </>
             )}
@@ -244,23 +244,23 @@ export default function DashboardPage() {
 
           {insights.count > 0 && (
             <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-white/[0.08] p-3 backdrop-blur-sm">
-                <p className="flex items-center gap-1 text-xs text-white/60">
+              <div className="rounded-2xl bg-foreground/[0.08] p-3 backdrop-blur-sm">
+                <p className="flex items-center gap-1 text-xs text-foreground/60">
                   <ArrowDownLeft className="size-3.5 text-ovii-mint" /> Money in
                 </p>
                 <p className="mt-1 font-semibold tabular-nums text-ovii-mint">
                   {hideBalance ? '••••' : formatMoney(insights.received.toFixed(2), currency)}
                 </p>
               </div>
-              <div className="rounded-2xl bg-white/[0.08] p-3 backdrop-blur-sm">
-                <p className="flex items-center gap-1 text-xs text-white/60">
+              <div className="rounded-2xl bg-foreground/[0.08] p-3 backdrop-blur-sm">
+                <p className="flex items-center gap-1 text-xs text-foreground/60">
                   <ArrowUpRight className="size-3.5 text-ovii-coral" /> Money out
                 </p>
-                <p className="mt-1 font-semibold tabular-nums text-[#ff9b9b]">
+                <p className="mt-1 font-semibold tabular-nums text-ovii-coral">
                   {hideBalance ? '••••' : formatMoney(insights.sent.toFixed(2), currency)}
                 </p>
               </div>
-              <p className="col-span-2 text-[11px] text-white/45">Based on your {insights.count} most recent transactions</p>
+              <p className="col-span-2 text-[11px] text-foreground/45">Based on your {insights.count} most recent transactions</p>
             </div>
           )}
 
@@ -299,8 +299,8 @@ export default function DashboardPage() {
         {/* Recent activity */}
         <Panel className="lg:col-span-2">
           <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-ovii-indigo">Recent activity</h2>
-            <Link href="/history" className="flex items-center text-sm font-semibold text-ovii-indigo/70 hover:text-ovii-indigo">
+            <h2 className="text-lg font-semibold text-foreground">Recent activity</h2>
+            <Link href="/history" className="flex items-center text-sm font-semibold text-foreground/70 hover:text-foreground">
               See all <ChevronRight className="size-4" />
             </Link>
           </div>
@@ -356,7 +356,7 @@ export default function DashboardPage() {
           {/* Insights */}
           {insights.count > 0 && (
             <Panel>
-              <h2 className="text-lg font-semibold text-ovii-indigo">Insights</h2>
+              <h2 className="text-lg font-semibold text-foreground">Insights</h2>
               <dl className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl bg-secondary/70 p-3">
                   <dt className="text-xs text-muted-foreground">Net flow</dt>
@@ -393,7 +393,7 @@ export default function DashboardPage() {
               {SHORTCUTS.map((s) => (
                 <li key={s.href}>
                   <Link href={s.href} className="group flex items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-secondary/70">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-ovii-indigo">
+                    <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-foreground">
                       <s.icon className="size-[18px]" />
                     </span>
                     <span className="min-w-0 flex-1">

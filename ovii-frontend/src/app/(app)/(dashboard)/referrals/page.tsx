@@ -120,7 +120,7 @@ export default function ReferralsPage() {
       <PageHeader title="Rewards" description="Invite friends to Ovii and you both get paid." />
 
       {/* Hero */}
-      <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-white shadow-card-hover sm:p-8">
+      <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover sm:p-8">
         <motion.div
           aria-hidden
           className="absolute -right-6 -top-6 text-[9rem] leading-none opacity-10"
@@ -138,11 +138,11 @@ export default function ReferralsPage() {
           </div>
 
           {code ? (
-            <div className="rounded-2xl bg-white/10 p-4 backdrop-blur-sm md:min-w-72">
-              <p className="text-xs text-white/60">Your code</p>
+            <div className="rounded-2xl bg-foreground/10 p-4 backdrop-blur-sm md:min-w-72">
+              <p className="text-xs text-foreground/60">Your code</p>
               <div className="mt-1 flex items-center justify-between gap-3">
                 <span className="font-mono text-2xl font-bold tracking-[0.2em]">{code}</span>
-                <button type="button" onClick={() => copy('code')} className="rounded-lg p-2 text-white/80 transition-colors hover:bg-white/10" aria-label="Copy code">
+                <button type="button" onClick={() => copy('code')} className="rounded-lg p-2 text-foreground/80 transition-colors hover:bg-foreground/10" aria-label="Copy code">
                   {copied === 'code' ? <Check className="size-5 text-ovii-mint" /> : <Copy className="size-5" />}
                 </button>
               </div>
@@ -183,7 +183,7 @@ export default function ReferralsPage() {
             className="rounded-2xl border border-border/70 bg-card p-4 shadow-card"
           >
             <s.icon className="size-5 text-ovii-mint-dark" />
-            <p className="mt-3 text-2xl font-bold tabular-nums text-ovii-indigo">{s.value}</p>
+            <p className="mt-3 text-2xl font-bold tabular-nums text-foreground">{s.value}</p>
             <p className="text-xs text-muted-foreground">{s.label}</p>
           </motion.div>
         ))}
@@ -192,13 +192,13 @@ export default function ReferralsPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         {/* How it works */}
         <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6 lg:col-span-2">
-          <h3 className="font-semibold text-ovii-indigo">How it works</h3>
+          <h3 className="font-semibold text-foreground">How it works</h3>
           <ol className="mt-4 space-y-4">
             {HOW.map((h, i) => (
               <li key={h.title} className="flex gap-3">
-                <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-ovii-gold/15 text-ovii-indigo">
+                <span className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-ovii-gold/15 text-foreground">
                   <h.icon className="size-[18px]" />
-                  <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-ovii-indigo text-[10px] font-bold text-white">{i + 1}</span>
+                  <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{i + 1}</span>
                 </span>
                 <span>
                   <span className="block text-sm font-semibold">{h.title}</span>
@@ -211,14 +211,14 @@ export default function ReferralsPage() {
 
         {/* Friends */}
         <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6 lg:col-span-3">
-          <h3 className="font-semibold text-ovii-indigo">Your invites</h3>
+          <h3 className="font-semibold text-foreground">Your invites</h3>
           {referrals.length === 0 ? (
             <EmptyState icon={UserPlus} title="No invites yet" description="Friends who join with your code will show up here." className="py-8" />
           ) : (
             <ul className="mt-3 divide-y divide-border/60">
               {referrals.map((r) => (
                 <li key={r.id} className="flex items-center gap-3 py-3">
-                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-sm font-bold text-ovii-indigo">
+                  <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-sm font-bold text-foreground">
                     {(r.referred_name || '?').slice(0, 1).toUpperCase()}
                   </span>
                   <span className="min-w-0 flex-1">

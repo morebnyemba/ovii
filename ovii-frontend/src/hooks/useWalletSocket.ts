@@ -58,7 +58,7 @@ export const useWalletSocket = () => {
           // Show a success toast with the message from the backend signal.
           toast.success(parsedEvent.data.message, {
             duration: 5000,
-            icon: createElement(Bell, { className: 'size-4 text-ovii-indigo', 'aria-hidden': true }),
+            icon: createElement(Bell, { className: 'size-4 text-foreground', 'aria-hidden': true }),
           });
 
           // When a wallet update message arrives, refetch data to update the UI.
@@ -75,7 +75,7 @@ export const useWalletSocket = () => {
           // Show a toast for the new notification
           toast(notification.title || 'New notification', {
             duration: 4000,
-            icon: createElement(Inbox, { className: 'size-4 text-ovii-indigo', 'aria-hidden': true }),
+            icon: createElement(Inbox, { className: 'size-4 text-foreground', 'aria-hidden': true }),
           });
         }
       } catch (error) {

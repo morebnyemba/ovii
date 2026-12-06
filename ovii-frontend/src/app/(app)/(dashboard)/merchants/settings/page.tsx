@@ -53,7 +53,7 @@ function SettingsForm({ profile, onSaved }: { profile: MerchantProfile; onSaved:
       <PageHeader title="Settings" description="Where Ovii sends payment notifications and customers." />
 
       <section className="rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
-        <h2 className="font-semibold text-ovii-indigo">Business</h2>
+        <h2 className="font-semibold text-foreground">Business</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">Verified during approval. Contact support to change these.</p>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2">
           {[
@@ -62,7 +62,7 @@ function SettingsForm({ profile, onSaved }: { profile: MerchantProfile; onSaved:
             { icon: Globe, label: 'Website', value: profile.website || 'Not provided' },
           ].map((f) => (
             <div key={f.label} className="flex gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-ovii-indigo"><f.icon className="size-4" /></span>
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary text-foreground"><f.icon className="size-4" /></span>
               <div className="min-w-0">
                 <dt className="text-xs text-muted-foreground">{f.label}</dt>
                 <dd className="truncate font-medium">{f.value}</dd>
@@ -73,7 +73,7 @@ function SettingsForm({ profile, onSaved }: { profile: MerchantProfile; onSaved:
       </section>
 
       <form onSubmit={save} noValidate className="space-y-5 rounded-3xl border border-border/70 bg-card p-5 shadow-card sm:p-6">
-        <h2 className="font-semibold text-ovii-indigo">Integration</h2>
+        <h2 className="font-semibold text-foreground">Integration</h2>
         <div className="space-y-2">
           <Label htmlFor="webhook">Webhook URL</Label>
           <div className="relative">

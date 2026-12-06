@@ -45,7 +45,7 @@ export function TransactionRow({ tx, myPhone, currency, onSelect, showDate = tru
         className={cn(
           'flex size-11 shrink-0 items-center justify-center rounded-2xl',
           tx.is_compensation
-            ? 'bg-violet-500/10 text-violet-600'
+            ? 'bg-foreground/10 text-foreground'
             : !d.movedMoney && d.status !== 'pending'
               ? 'bg-secondary text-muted-foreground'
               : d.direction === 'out'
@@ -65,7 +65,7 @@ export function TransactionRow({ tx, myPhone, currency, onSelect, showDate = tru
           {d.status === 'failed' && <Badge variant="danger">Failed</Badge>}
           {d.status === 'settled' && <Badge>Settled</Badge>}
           {d.status === 'declined' && <Badge>Declined</Badge>}
-          {tx.is_compensation && <Badge className="bg-violet-500/10 text-violet-700">Reversal</Badge>}
+          {tx.is_compensation && <Badge className="bg-foreground/10 text-foreground">Reversal</Badge>}
         </span>
       </span>
       <span

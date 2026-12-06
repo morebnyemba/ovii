@@ -123,7 +123,7 @@ export default function PaymentRequestsPage() {
                 className="rounded-3xl border border-border/70 bg-card p-4 shadow-card sm:p-5"
               >
                 <div className="flex items-start gap-4">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-ovii-indigo/8 text-ovii-indigo">
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-foreground/8 text-foreground">
                     <Store className="size-5" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -132,7 +132,7 @@ export default function PaymentRequestsPage() {
                         <p className="truncate font-semibold text-foreground">{r.merchant_name ?? r.merchant_phone}</p>
                         <p className="truncate text-sm text-muted-foreground">{r.description || 'Payment request'}</p>
                       </div>
-                      <p className="shrink-0 text-lg font-bold tabular-nums text-ovii-indigo">{formatMoney(r.amount, currency)}</p>
+                      <p className="shrink-0 text-lg font-bold tabular-nums text-foreground">{formatMoney(r.amount, currency)}</p>
                     </div>
                     <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                       <Clock className="size-3.5" /> {formatRelativeTime(r.timestamp)} · {r.transaction_reference}
@@ -183,7 +183,7 @@ export default function PaymentRequestsPage() {
           <div>
             <div className="rounded-2xl bg-secondary/70 p-4 text-center">
               <p className="text-sm text-muted-foreground">Pay {active.merchant_name ?? active.merchant_phone}</p>
-              <p className="mt-1 text-3xl font-bold tabular-nums text-ovii-indigo">{formatMoney(active.amount, currency)}</p>
+              <p className="mt-1 text-3xl font-bold tabular-nums text-foreground">{formatMoney(active.amount, currency)}</p>
               {active.description && <p className="mt-1 text-sm text-muted-foreground">{active.description}</p>}
             </div>
             <dl className="mt-4 space-y-2 text-sm">
@@ -201,7 +201,7 @@ export default function PaymentRequestsPage() {
               </div>
               <div className="flex justify-between border-t border-border pt-2">
                 <dt className="font-semibold text-foreground">Total</dt>
-                <dd className="font-semibold tabular-nums text-ovii-indigo">{formatMoney(total.toFixed(2), currency)}</dd>
+                <dd className="font-semibold tabular-nums text-foreground">{formatMoney(total.toFixed(2), currency)}</dd>
               </div>
               {wallet && (
                 <div className="flex justify-between">
@@ -212,7 +212,7 @@ export default function PaymentRequestsPage() {
             </dl>
 
             {user && !user.has_set_pin ? (
-              <div className="mt-6 rounded-2xl bg-ovii-gold/15 p-4 text-sm text-ovii-indigo">
+              <div className="mt-6 rounded-2xl bg-ovii-gold/15 p-4 text-sm text-foreground">
                 You need a transaction PIN to approve payments.{' '}
                 <Link href="/set-pin" className="font-semibold underline">Set one now</Link>
               </div>

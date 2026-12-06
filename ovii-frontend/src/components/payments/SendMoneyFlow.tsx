@@ -153,7 +153,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
           <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-2xl bg-ovii-gold/15 text-ovii-gold-dark">
             <Lock className="size-6" />
           </div>
-          <h2 className="text-xl font-semibold text-ovii-indigo">Create your transaction PIN</h2>
+          <h2 className="text-xl font-semibold text-foreground">Create your transaction PIN</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
             For your security, every payment is confirmed with a 4-digit PIN. It only takes a moment to set up.
           </p>
@@ -176,7 +176,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
         {['Details', 'Confirm', 'Done'].map((label, i) => (
           <li key={label} className="flex flex-1 flex-col gap-1.5">
             <span className={cn('h-1.5 rounded-full transition-colors duration-300', i <= stepIndex ? 'bg-ovii-gold' : 'bg-border')} />
-            <span className={cn('text-xs font-medium', i <= stepIndex ? 'text-ovii-indigo' : 'text-muted-foreground')}>{label}</span>
+            <span className={cn('text-xs font-medium', i <= stepIndex ? 'text-foreground' : 'text-muted-foreground')}>{label}</span>
           </li>
         ))}
       </ol>
@@ -196,7 +196,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
             >
               <div className="flex items-center justify-between rounded-2xl bg-secondary/70 px-4 py-3">
                 <span className="text-sm text-muted-foreground">Available</span>
-                <span className="font-semibold tabular-nums text-ovii-indigo">
+                <span className="font-semibold tabular-nums text-foreground">
                   {wallet ? formatMoney(wallet.balance, currency) : '—'}
                 </span>
               </div>
@@ -246,7 +246,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
                       onClick={() => setAmount(q)}
                       className={cn(
                         'rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
-                        amount === q ? 'border-ovii-indigo bg-ovii-indigo text-white' : 'border-border bg-card text-foreground hover:bg-secondary'
+                        amount === q ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-foreground hover:bg-secondary'
                       )}
                     >
                       {q}
@@ -319,7 +319,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
 
               <div className="text-center">
                 <p className="text-sm text-muted-foreground">You&apos;re {variant === 'merchant' ? 'paying' : 'sending'}</p>
-                <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums text-ovii-indigo">{formatMoney(amountDec.toFixed(2), currency)}</p>
+                <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums text-foreground">{formatMoney(amountDec.toFixed(2), currency)}</p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   to <span className="font-semibold text-foreground">{recipient.trim()}</span>
                 </p>
@@ -342,7 +342,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
                 )}
                 <div className="flex justify-between px-4 py-3">
                   <dt className="font-semibold text-foreground">Total</dt>
-                  <dd className="font-semibold tabular-nums text-ovii-indigo">{formatMoney(total.toFixed(2), currency)}</dd>
+                  <dd className="font-semibold tabular-nums text-foreground">{formatMoney(total.toFixed(2), currency)}</dd>
                 </div>
               </dl>
 
@@ -402,7 +402,7 @@ export function SendMoneyFlow({ variant = 'person' }: SendMoneyFlowProps) {
               >
                 <CheckCircle2 className="size-10" />
               </motion.div>
-              <h2 className="text-2xl font-bold text-ovii-indigo">{copy.done}</h2>
+              <h2 className="text-2xl font-bold text-foreground">{copy.done}</h2>
               <p className="mt-2 text-muted-foreground">
                 <span className="font-semibold text-foreground tabular-nums">{formatMoney(amountDec.toFixed(2), currency)}</span> to{' '}
                 <span className="font-semibold text-foreground">{recipient.trim()}</span>
