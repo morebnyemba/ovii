@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { AlertTriangle, Briefcase, Clock } from 'lucide-react';
 import { useAgent, type AgentProfileData } from '@/hooks/useAgent';
 import { Button } from '@/components/ui/button';
@@ -29,7 +28,7 @@ export function AgentGate({ children }: { children: (profile: AgentProfileData) 
         icon={Briefcase}
         title="Become an Ovii agent"
         description="Earn commission helping your community cash in and cash out."
-        action={<Button asChild variant="gold"><Link href="/become-an-agent">Learn more</Link></Button>}
+        action={<Button asChild variant="gold"><a href="/become-an-agent">Learn more</a></Button>}
       />
     );
   }
