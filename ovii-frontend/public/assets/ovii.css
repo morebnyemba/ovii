@@ -144,3 +144,20 @@ form.f input[aria-invalid]{border-color:#e8a29a}
 form.f input[readonly]{color:var(--mut)}
 form.f input[type=file]{padding:10px 12px}
 .btn[disabled]{opacity:.55;cursor:progress;transform:none}
+
+/* ---- icon placement: one consistent rule set for every icon ---- */
+/* .two div also matched the icon box (padding 22px, border-top) and squashed it */
+.two .ico{padding:0;border:1px solid var(--line)}
+/* icon always sits at the top-left of its item, above the title */
+.two>div{padding-right:0}.two .ico{position:static;margin-bottom:14px}
+/* steps: icon beside its number, vertically centred, not pinned to the column edge */
+.steps>div{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;column-gap:18px}
+.steps>div>:not(i):not(.ico){flex-basis:100%}
+.steps .ico{position:static}.steps i{margin-bottom:0}.steps h3{margin-top:16px}
+/* home "Different moves" cards: same boxed icon as every other card; watermark stays behind the text */
+.ph .ill{width:52px;height:52px;padding:12px;margin-bottom:22px;border-radius:16px;border:1px solid var(--line);background:rgba(217,164,65,.08);stroke-width:4;box-sizing:border-box}
+.ph>.wm{width:150px;height:150px;opacity:.06;z-index:0}.ph>div{z-index:1}
+/* pill icons: centred with the text instead of nudged by vertical-align */
+.pills span{display:inline-flex;align-items:center}.pills svg{flex:none;vertical-align:0}
+/* the base .cards rule came after the mobile query, so cards never stacked on phones */
+@media(max-width:900px){.cards{grid-template-columns:1fr}.li .ico{align-self:start}}
