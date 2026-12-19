@@ -123,11 +123,11 @@ export default function ReferralsPage() {
       <section className="bg-ovii-card-gradient relative overflow-hidden rounded-3xl p-6 text-foreground shadow-card-hover sm:p-8">
         <motion.div
           aria-hidden
-          className="absolute -right-6 -top-6 text-[9rem] leading-none opacity-10"
+          className="absolute -right-4 -top-4 leading-none opacity-[0.06] sm:-right-6 sm:-top-6 sm:opacity-10"
           animate={{ rotate: [0, 8, -6, 0] }}
           transition={{ duration: 6, repeat: Infinity }}
         >
-          <Gift className="size-40" />
+          <Gift className="size-28 sm:size-40" />
         </motion.div>
         <div className="relative grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
           <div>
